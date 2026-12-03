@@ -7,7 +7,7 @@ $RootDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $BackendDir = Join-Path $RootDir "backend"
 $FrontendDir = Join-Path $RootDir "frontend"
 
-Write-Host "=== SmartCampus AI — Starting Project ===" -ForegroundColor Cyan
+Write-Host "=== SmartCampus AI - Starting Project ===" -ForegroundColor Cyan
 
 # 1. Start PostgreSQL + pgvector container
 Write-Host "[1/4] Starting PostgreSQL (pgvector) via Docker..." -ForegroundColor Yellow
