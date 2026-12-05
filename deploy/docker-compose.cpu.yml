@@ -1,0 +1,6 @@
+# Surcouche pour une machine SANS GPU NVIDIA (tests, ou serveur sans carte) :
+#   docker compose --env-file .env.prod -f docker-compose.prod.yml -f deploy/docker-compose.cpu.yml up -d --build
+# Ollama tourne alors sur le CPU (plus lent : quelques secondes de plus par message).
+services:
+  ollama:
+    deploy: !reset {}

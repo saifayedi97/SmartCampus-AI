@@ -34,10 +34,11 @@ from app.agent.tools import (
     resolve_programs,
 )
 from app.ai import llm
-from app.ai.nlu import INTENTS, LANGUAGES, analyze
+from app.ai.nlu import analyze, merge_nlu
 from app.ai.orientation import INTEREST_LABELS, recommend, score_program
 from app.ai.rag import search
 from app.ai.responses import FACT_LABELS, suggestions, t
+from app.core.config import settings
 from app.core.errors import AppError
 from app.core.security import create_access_token
 from app.models.catalog import Institution, Program
@@ -92,28 +93,13 @@ def _profile(state: AgentState) -> dict:
 def perceive(state: AgentState, config: RunnableConfig) -> AgentState:
     text = state["message"]
     nlu = analyze(text)
-    language, intent, slots = nlu.language, nlu.intent, dict(nlu.slots)
-    used_llm = False
-
-    if llm.llm_enabled():
-        extra = llm.llm_nlu(text)
-        if extra:
-            used_llm = True
-            if extra.get("language") in LANGUAGES:
-                language = extra["language"]
-            if extra.get("intent") in INTENTS and intent in ("other", "profile_info", "ask_program_info"):
-                intent = extra["intent"]
-            for key, value in (extra.get("slots") or {}).items():
-                if value in (None, "", [], "null"):
-                    continue
-                if key in ("interests", "dislikes", "considered") and isinstance(value, list):
-                    slots[key] = list(dict.fromkeys((slots.get(key) or []) + [v for v in value if isinstance(v, str)]))
-                elif key not in slots:
-                    slots[key] = value
+    llm_out = llm.llm_nlu(text) if llm.llm_enabled() else None
+    used_llm = bool(llm_out)
+    language, intent, slots = merge_nlu(nlu, llm_out)
 
     memory = state["memory"]
     # Short or language-neutral replies ("1", a name, an e-mail) keep the conversation language.
-    if nlu.language_confidence < 0.45 and memory.get("languages") and not used_llm:
+    if nlu.language_confidence < 0.45 and memory.get("languages"):
         language = memory["languages"][-1]
     profile = memory.setdefault("profile", {})
     new_facts: dict = {}
@@ -304,7 +290,11 @@ def rag_answer(state: AgentState, config: RunnableConfig) -> AgentState:
     context = "\n\n".join(f"[{c.title}] {c.content}" for c in good)
     sources = [c.as_source() for c in good[:3]]
 
-    llm_answer = llm.answer_from_context(text, lang, context + "\n" + "\n".join(draft)) if (good and llm.llm_enabled()) else None
+    # Official structured facts (fees, requirements...) are only rephrased in compose, under the figure guard.
+    # For open questions the LLM answers from the retrieved passages, without citing a figure absent from them.
+    llm_answer = llm.answer_from_context(text, lang, context) if (good and not draft and llm.llm_enabled()) else None
+    if llm_answer and not llm.grounded(llm_answer, context):
+        llm_answer = None
     if llm_answer:
         return {
             "draft": [llm_answer], "sources": sources, "context": "", "used_llm": True,
@@ -609,7 +599,7 @@ def compose(state: AgentState, config: RunnableConfig) -> AgentState:
     action = state.get("action")
     # The LLM rewrites conversational turns in the user's dialect; it is not used to rewrite forms,
     # lists of slots or confirmations, where exact wording/numbers matter.
-    if llm.llm_enabled() and not state.get("ui", {}).get("llm_final") and action in ("ask_profile", "recommend", "smalltalk", "compare", "rag_answer"):
+    if llm.llm_enabled() and settings.llm_rewrite and not state.get("ui", {}).get("llm_final") and action in ("ask_profile", "recommend", "smalltalk", "compare", "rag_answer"):
         rewritten = llm.rewrite_in_language(draft, state["language"], state["message"], state.get("context", ""))
         if rewritten:
             reply, used_llm = rewritten, True

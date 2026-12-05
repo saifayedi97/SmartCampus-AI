@@ -12,7 +12,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from app.agent.graph import run_agent
 from app.ai.responses import suggestions, t
-from app.ai.stt import STTUnavailable, transcribe
+from app.ai.stt import AudioUnreadable, STTUnavailable, transcribe
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.errors import AppError
@@ -165,6 +165,8 @@ async def send_audio(
         result = transcribe(audio, file.filename or "audio.webm")
     except STTUnavailable as exc:
         raise AppError(503, "STT_UNAVAILABLE", str(exc)) from exc
+    except AudioUnreadable as exc:
+        raise AppError(422, "AUDIO_UNREADABLE", str(exc)) from exc
     text = result["text"].strip()
     if not text:
         raise AppError(422, "EMPTY_TRANSCRIPT", "Je n'ai pas compris le message vocal, pouvez-vous répéter ?")

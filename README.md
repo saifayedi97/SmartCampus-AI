@@ -19,7 +19,18 @@ planifie l’entretien, envoie les emails, relance les candidats inactifs et tra
 
 Détails : `docs/01-actors-and-processes.md`, `docs/02-architecture.md`, `docs/03-api-and-rbac.md`, `docs/04-database-schema.md`.
 
-## Démarrage rapide (Windows)
+## Déploiement sur serveur (Docker + GPU)
+
+```bash
+./deploy/deploy.sh
+```
+
+Toute la plateforme en conteneurs (`docker-compose.prod.yml`) : PostgreSQL/pgvector, backend, frontend Nginx, et **Ollama sur
+le GPU** qui sert le modèle fine-tuné déposé dans `models/`. Guide complet (driver NVIDIA, HTTPS, évaluation, dépannage) :
+[`deploy/DEPLOIEMENT.md`](deploy/DEPLOIEMENT.md). Entraînement du modèle sur Colab :
+[`backend/finetune/SmartCampus_finetune.ipynb`](backend/finetune/SmartCampus_finetune.ipynb).
+
+## Démarrage rapide en développement (Windows)
 
 ```powershell
 .\run-project.ps1
@@ -88,7 +99,7 @@ Tout fonctionne sans GPU ni service externe (règles + embeddings par hachage). 
 | Brique | Activation |
 |---|---|
 | LLM open-source (reformulation, NLU complémentaire, réponses RAG) | `ollama pull qwen2.5:7b-instruct` puis `LLM_BASE_URL=http://localhost:11434/v1` dans `backend/.env` |
-| Modèle adapté à l’Arabizi / Derja | voir `backend/finetune/README.md` (QLoRA, GPU requis), puis servir le modèle fusionné via Ollama |
+| Modèle adapté à l’Arabizi / Derja | notebook Colab `backend/finetune/SmartCampus_finetune.ipynb` (QLoRA), puis `.gguf` dans `models/` (voir `deploy/DEPLOIEMENT.md`) |
 | Embeddings neuronaux | `pip install -r requirements-ml.txt` puis `EMBEDDING_BACKEND=sentence-transformers` et `python -m app.seed` |
 | Audio (Whisper) | `pip install -r requirements-ml.txt` (faster-whisper, `STT_BACKEND=faster-whisper`) |
 | Emails réels | renseigner `SMTP_*` ; sinon les emails restent consultables dans Administration → Boîte d’envoi |
@@ -99,6 +110,7 @@ Tout fonctionne sans GPU ni service externe (règles + embeddings par hachage). 
 cd backend
 pytest -q
 python -m eval.run_eval          # ajoutez --llm pour évaluer la NLU avec le LLM configuré
+python -m eval.compare           # tableau règles / Qwen de base / Qwen fine-tuné (après des runs --tag)
 ```
 
 Le rapport est écrit dans `backend/eval/report.md`. Le jeu `nlu_holdout` n’a jamais servi à ajuster les règles : ce sont

@@ -281,3 +281,65 @@ def analyze(text: str) -> NLUResult:
     if intent == "other" and any(k in slots for k in ("level", "bac_section", "average", "interests", "pedagogy", "career_goal")):
         intent = "profile_info"
     return NLUResult(language=lang.language, code_switching=lang.code_switching, language_confidence=max(lang.scores.values()), intent=intent, concepts=found, slots=slots)
+
+
+# Below this rule confidence the LLM's language label is preferred (code-switching, rare spellings).
+LLM_LANGUAGE_THRESHOLD = 0.6
+
+
+def merge_nlu(rules: NLUResult, llm_out: dict | None) -> tuple[str, str, dict]:
+    """Hybrid NLU used by the agent: rules first, the (fine-tuned) LLM fills gaps.
+
+    * language : the LLM decides only when the rules are unsure;
+    * intent   : the LLM refines the generic intents the rules fall back to;
+    * slots    : the LLM adds slots the rules missed and extends list slots, never overwrites a rule slot.
+    """
+    language, intent, slots = rules.language, rules.intent, dict(rules.slots)
+    if not isinstance(llm_out, dict):
+        return language, intent, slots
+    if llm_out.get("language") in LANGUAGES and rules.language_confidence < LLM_LANGUAGE_THRESHOLD:
+        language = llm_out["language"]
+    if llm_out.get("intent") in INTENTS and intent in ("other", "profile_info", "ask_program_info"):
+        intent = llm_out["intent"]
+    llm_slots = llm_out.get("slots")
+    for key, value in (llm_slots.items() if isinstance(llm_slots, dict) else []):
+        value = _valid_slot(key, value)
+        if value is None:
+            continue
+        if key in LIST_SLOTS:
+            slots[key] = list(dict.fromkeys((slots.get(key) or []) + value))
+        elif key not in slots:
+            slots[key] = value
+    return language, intent, slots
+
+
+LIST_SLOTS = ("interests", "dislikes", "considered")
+ENUM_SLOTS = {
+    "level": {"BAC", "BAC_OBTAINED", "PREPA", "LICENCE", "MASTER"},
+    "bac_section": {"MATH", "SCIENCES", "INFO", "TECHNIQUE", "ECO", "LETTRES"},
+    "pedagogy": {"pratique", "theorique"},
+}
+ALLOWED_LIST_VALUES = {
+    "interests": {"math", "physique", "informatique", "ia", "data", "reseaux", "electronique", "robotique", "energie",
+                  "mecanique", "civil", "industriel", "chimie", "architecture", "business"},
+    "considered": {"prepa", "licence", "ingenieur", "master", "isb"},
+}
+ALLOWED_LIST_VALUES["dislikes"] = ALLOWED_LIST_VALUES["interests"]
+
+
+def _valid_slot(key: str, value):
+    """Keep only well-typed values from the vocabulary of the NLU prompt (a small LLM may drift)."""
+    if value in (None, "", [], "null"):
+        return None
+    if key in LIST_SLOTS:
+        if not isinstance(value, list):
+            return None
+        kept = [v for v in value if isinstance(v, str) and v in ALLOWED_LIST_VALUES[key]]
+        return kept or None
+    if key in ENUM_SLOTS:
+        return value if value in ENUM_SLOTS[key] else None
+    if key == "average":
+        return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < value <= 20 else None
+    if key == "career_goal":
+        return value.strip()[:120] if isinstance(value, str) and value.strip() else None
+    return None  # unknown keys are ignored

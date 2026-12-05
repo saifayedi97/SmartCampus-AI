@@ -21,3 +21,8 @@ Thumbs.db
 backend/finetune/data/
 backend/finetune/out/
 *.gguf
+
+# Déploiement
+.env.prod
+models/*
+!models/README.md

@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     llm_model: str = "qwen2.5:7b-instruct"
     llm_timeout_seconds: float = 60.0
     llm_temperature: float = 0.3
+    # Let the LLM rephrase the agent's factual drafts in the candidate's language (NLU always uses it when enabled)
+    llm_rewrite: bool = True
 
     # --- Embeddings / RAG ---
     # "hash" = dependency-free multilingual char n-gram embeddings (default, offline)
@@ -39,6 +41,8 @@ class Settings(BaseSettings):
     # "faster-whisper" (local, requirements-ml.txt) or "openai" (OpenAI-compatible /audio/transcriptions)
     stt_backend: str = "faster-whisper"
     whisper_model: str = "small"
+    # "cpu" keeps the (4 GB) GPU for the LLM; "auto" or "cuda" to run Whisper on the GPU
+    whisper_device: str = "cpu"
     stt_base_url: str = ""
     stt_api_key: str = ""
 

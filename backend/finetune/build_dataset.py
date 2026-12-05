@@ -16,7 +16,7 @@ import json
 import random
 from pathlib import Path
 
-from app.ai.llm import NLU_SYSTEM
+from app.ai.llm import nlu_messages, rewrite_messages
 from app.ai.responses import T
 
 GREET = {"fr": ["Bonjour", "Salut", "Bonsoir", ""], "tn_arabizi": ["Aslema", "3aslema", "Salam", "Ahla", ""], "tn_arabic": ["عسلامة", "السلام", "أهلا", ""]}
@@ -125,42 +125,93 @@ def nlu_example(rng: random.Random) -> dict:
     if lang == "tn_arabizi" and rng.random() < 0.3:  # light code-switching noise
         text = text.replace("el ", rng.choice(["el ", "l ", "la "]), 1)
     answer = {"language": lang, "intent": intent, "slots": slots}
-    return {"messages": [{"role": "system", "content": NLU_SYSTEM}, {"role": "user", "content": text},
-                         {"role": "assistant", "content": json.dumps(answer, ensure_ascii=False)}]}
+    return {"messages": nlu_messages(text) + [{"role": "assistant", "content": json.dumps(answer, ensure_ascii=False)}]}
 
 
-def style_examples() -> list[dict]:
-    out = []
-    for key, by_lang in T.items():
+# Placeholder values used to instantiate response templates such as "{program}" or "{when}".
+FILL = {
+    "program": ["Licence Big Data & Intelligence Artificielle", "Cycle Préparatoire Intégré (MP)", "Licence Génie Logiciel & Systèmes Intelligents",
+                "Cycle Ingénieur Génie Informatique", "Master Professionnel Data Science"],
+    "email": ["rim.gharbi@example.com", "ahmed.ben.ali@example.com", "candidat@example.tn"],
+    "when": ["7 déc. 2026, 09:00", "12 janv. 2027, 14:00", "3 févr. 2027, 11:00"],
+    "location": ["IIT Sfax — Bureau des admissions", "Visioconférence"],
+    "facts": ["durée 3 ans, 6003 DT/an", "2 ans, 5004 DT/an, accès après le bac"],
+    "id": ["1", "12", "37"],
+    "n": ["8", "10", "11"],
+}
+# What a candidate might have typed before receiving the answer (the production prompt includes it).
+USER_TURNS = {
+    "tn_arabizi": ["aslema", "chnowa el formations elli 3andkom ?", "9adeh el frais ?", "nheb nsajel", "mrigel, w ba3d ?",
+                   "3andi bac math w n7eb l'informatique", "ey", "chnowa nzid na3mel ?"],
+    "tn_arabic": ["عسلامة", "شنوة التكوينات اللي عندكم؟", "قداش الفلوس؟", "نحب نسجل", "باهي، وبعد؟", "عندي باك رياضيات ونحب الإعلامية"],
+}
+
+
+def style_pairs(rng: random.Random) -> list[tuple[str, str, str]]:
+    """(language, French draft, dialect target) pairs from the agent's own response templates."""
+    import string
+
+    pairs = []
+    for by_lang in T.values():
         fr = by_lang.get("fr")
+        if not fr:
+            continue
         for lang in ("tn_arabizi", "tn_arabic"):
             target = by_lang.get(lang)
-            if not fr or not target or "{" in fr:
+            if not target:
                 continue
-            name = "dialecte tunisien en Arabizi" if lang == "tn_arabizi" else "dialecte tunisien en écriture arabe"
-            out.append({"messages": [
-                {"role": "system", "content": f"Tu es SmartCampus AI. Reformule la réponse en {name}, sans ajouter d'information."},
-                {"role": "user", "content": fr},
-                {"role": "assistant", "content": target},
-            ]})
-    return out
+            fields = {f for _, f, _, _ in string.Formatter().parse(fr + target) if f}
+            if not fields <= set(FILL):
+                continue
+            for _ in range(3 if fields else 1):
+                values = {f: rng.choice(FILL[f]) for f in fields}
+                pairs.append((lang, fr.format(**values), target.format(**values)))
+    return list(dict.fromkeys(pairs))
+
+
+def style_example(rng: random.Random, lang: str, draft: str, target: str) -> dict:
+    messages = rewrite_messages(draft, lang, rng.choice(USER_TURNS[lang]), context="")
+    return {"messages": messages + [{"role": "assistant", "content": target}]}
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--n", type=int, default=3000)
     parser.add_argument("--seed", type=int, default=13)
+    parser.add_argument("--style-repeat", type=int, default=4, help="oversampling of the (few) rewrite pairs")
     parser.add_argument("--out", default="finetune/data/train.jsonl")
     args = parser.parse_args()
     rng = random.Random(args.seed)
-    rows = [nlu_example(rng) for _ in range(args.n)] + style_examples() * 5
-    rng.shuffle(rows)
-    split = int(len(rows) * 0.95)
+
+    # NLU: deduplicate on the user message, then split, so that no validation text is seen in training.
+    nlu = {}
+    for _ in range(args.n * 20):  # the generator's combinatorial space is finite: cap the attempts
+        if len(nlu) >= args.n:
+            break
+        ex = nlu_example(rng)
+        nlu.setdefault(ex["messages"][1]["content"], ex)
+    nlu_rows = list(nlu.values())
+    rng.shuffle(nlu_rows)
+    cut = int(len(nlu_rows) * 0.95)
+
+    # STYLE: few distinct pairs, so split the *pairs* first and only then oversample the training part.
+    pairs = style_pairs(rng)
+    rng.shuffle(pairs)
+    pcut = max(1, int(len(pairs) * 0.9))
+    style_train = [style_example(rng, *p) for p in pairs[:pcut] for _ in range(args.style_repeat)]
+    style_valid = [style_example(rng, *p) for p in pairs[pcut:]]
+
+    train = nlu_rows[:cut] + style_train
+    valid = nlu_rows[cut:] + style_valid
+    rng.shuffle(train)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows[:split]) + "\n", encoding="utf-8")
-    out.with_name("valid.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows[split:]) + "\n", encoding="utf-8")
-    print(f"{split} train / {len(rows) - split} valid examples -> {out.parent}")
+    out.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in train) + "\n", encoding="utf-8")
+    out.with_name("valid.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in valid) + "\n", encoding="utf-8")
+    split = len(train)
+    rows = train + valid
+    print(f"{split} train / {len(rows) - split} valid examples -> {out.parent} "
+          f"(NLU {cut}/{len(nlu_rows) - cut}, style pairs {pcut}/{len(pairs) - pcut})")
 
 
 if __name__ == "__main__":

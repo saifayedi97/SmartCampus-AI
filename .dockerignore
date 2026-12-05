@@ -1,0 +1,14 @@
+**/.venv
+**/node_modules
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.env
+.env.prod
+.git
+frontend/dist
+backend/finetune/data
+backend/finetune/out
+models
+*.gguf
+*.pdf

@@ -1,0 +1,6 @@
+# HTTPS automatique (Let's Encrypt) : le domaine DOMAIN doit pointer vers l'IP du serveur, ports 80 et 443 ouverts.
+# Le HTTPS est nécessaire pour que le navigateur autorise le micro (messages vocaux).
+{$DOMAIN} {
+    encode gzip
+    reverse_proxy frontend:80
+}

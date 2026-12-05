@@ -1,0 +1,119 @@
+# SmartCampus AI — déploiement complet sur un serveur (GPU NVIDIA pour le LLM)
+#
+#   ./deploy/deploy.sh                     (recommandé : prépare .env.prod puis lance tout)
+#   docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+#
+# Services : db (PostgreSQL + pgvector) · ollama (LLM fine-tuné, GPU) · backend (FastAPI + agent + Whisper CPU)
+#            frontend (React + Nginx, port HTTP_PORT) · caddy (HTTPS automatique, profil "https", si DOMAIN est défini)
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: smartcampus
+      POSTGRES_USER: smartcampus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?définir POSTGRES_PASSWORD dans .env.prod}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smartcampus -d smartcampus"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # Pas de port publié : la base n'est accessible qu'au backend.
+
+  ollama:
+    image: ollama/ollama:${OLLAMA_VERSION:-latest}
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/smartcampus/ollama-entrypoint.sh"]
+    environment:
+      LLM_MODEL: ${LLM_MODEL:-smartcampus-tn}
+      PULL_BASE_MODEL: ${PULL_BASE_MODEL:-}
+      NUM_CTX: ${NUM_CTX:-4096}
+      OLLAMA_KEEP_ALIVE: "24h"        # garde le modèle chargé en VRAM
+      OLLAMA_NUM_PARALLEL: "1"        # 4 Go de VRAM : une requête à la fois
+      OLLAMA_MAX_LOADED_MODELS: "1"
+    volumes:
+      - ollama:/root/.ollama
+      - ./models:/models:ro
+      - ./deploy/ollama-entrypoint.sh:/smartcampus/ollama-entrypoint.sh:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    # Pas de port publié : Ollama n'a pas d'authentification, seul le backend l'utilise.
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://smartcampus:${POSTGRES_PASSWORD}@db:5432/smartcampus
+      SECRET_KEY: ${SECRET_KEY:?définir SECRET_KEY dans .env.prod}
+      CORS_ORIGINS: ${PUBLIC_URL:-http://localhost}
+      LLM_BASE_URL: ${LLM_BASE_URL-http://ollama:11434/v1}
+      LLM_MODEL: ${LLM_MODEL:-smartcampus-tn}
+      LLM_REWRITE: ${LLM_REWRITE:-true}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-60}
+      EMBEDDING_BACKEND: hash
+      STT_BACKEND: ${STT_BACKEND:-faster-whisper}
+      WHISPER_MODEL: ${WHISPER_MODEL:-small}
+      WHISPER_DEVICE: cpu             # la VRAM (4 Go) est réservée au LLM
+      PRELOAD_WHISPER: ${PRELOAD_WHISPER:-true}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-SmartCampus AI <no-reply@smartcampus.tn>}
+      FOLLOWUP_INACTIVITY_DAYS: ${FOLLOWUP_INACTIVITY_DAYS:-3}
+      FOLLOWUP_MAX_REMINDERS: ${FOLLOWUP_MAX_REMINDERS:-2}
+    volumes:
+      - hf_cache:/cache/huggingface   # modèle Whisper téléchargé une seule fois
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${HTTP_PORT:-80}:80"
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on:
+      - frontend
+    environment:
+      DOMAIN: ${DOMAIN:-}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  ollama:
+  hf_cache:
+  caddy_data:
+  caddy_config:

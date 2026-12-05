@@ -20,6 +20,10 @@ class STTUnavailable(RuntimeError):
     pass
 
 
+class AudioUnreadable(ValueError):
+    pass
+
+
 @lru_cache(maxsize=1)
 def _local_model():
     try:
@@ -29,7 +33,13 @@ def _local_model():
             "Transcription audio indisponible : installez `pip install -r requirements-ml.txt` "
             "ou configurez STT_BACKEND=openai et STT_BASE_URL."
         ) from exc
-    return WhisperModel(settings.whisper_model, device="auto", compute_type="int8")
+    try:
+        return WhisperModel(settings.whisper_model, device=settings.whisper_device, compute_type="int8")
+    except Exception as exc:  # noqa: BLE001 - download failure (offline server), disk full, bad model name...
+        raise STTUnavailable(
+            f"Modèle Whisper « {settings.whisper_model} » indisponible ({type(exc).__name__}). "
+            "Le serveur doit pouvoir le télécharger une première fois depuis huggingface.co."
+        ) from exc
 
 
 def transcribe(audio: bytes, filename: str = "audio.webm") -> dict:
@@ -52,6 +62,9 @@ def transcribe(audio: bytes, filename: str = "audio.webm") -> dict:
     with tempfile.NamedTemporaryFile(suffix=suffix) as tmp:
         tmp.write(audio)
         tmp.flush()
-        segments, info = model.transcribe(tmp.name, beam_size=5, vad_filter=True)
-        text = " ".join(seg.text.strip() for seg in segments).strip()
+        try:
+            segments, info = model.transcribe(tmp.name, beam_size=5, vad_filter=True)
+            text = " ".join(seg.text.strip() for seg in segments).strip()
+        except Exception as exc:  # noqa: BLE001 - corrupted / unsupported audio
+            raise AudioUnreadable("Message vocal illisible, pouvez-vous réessayer ?") from exc
     return {"text": text, "language": info.language}

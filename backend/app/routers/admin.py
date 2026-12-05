@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.embeddings import get_embedder
+from app.ai.llm import health as llm_health
 from app.ai.llm import llm_enabled
 from app.ai.rag import index_document, ingest_all, search, upsert_document
 from app.core.config import settings
@@ -195,7 +196,7 @@ def followup(_: User = Depends(require_admin), db: Session = Depends(get_db)) ->
 def ai_config(_: User = Depends(require_admin)) -> dict:
     return {
         "llm": {"enabled": llm_enabled(), "base_url": settings.llm_base_url or None, "model": settings.llm_model,
-                "temperature": settings.llm_temperature},
+                "temperature": settings.llm_temperature, "rewrite": settings.llm_rewrite, "status": llm_health()},
         "embeddings": {"backend": type(get_embedder()).__name__, "model": settings.embedding_model, "dim": settings.embedding_dim,
                        "top_k": settings.rag_top_k},
         "stt": {"backend": settings.stt_backend, "model": settings.whisper_model},

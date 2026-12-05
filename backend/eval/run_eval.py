@@ -2,6 +2,8 @@
 
     python -m eval.run_eval              # rule-based NLU + RAG + orientation (default stack)
     python -m eval.run_eval --llm        # also evaluate the LLM NLU (needs LLM_BASE_URL)
+    python -m eval.run_eval --nlu-only --llm --tag finetuned   # NLU only (no database), saved as results-finetuned.json
+    python -m eval.compare               # comparison table of every results-*.json -> eval/comparison.md
 
 Metrics
   * Language identification: accuracy + confusion matrix (fr / tn_arabizi / tn_arabic / ar / en)
@@ -110,6 +112,15 @@ def llm_predict(text: str) -> dict:
     return {"language": out.get("language", "?"), "intent": out.get("intent", "?"), "slots": out.get("slots") or {}}
 
 
+def hybrid_predict(text: str) -> dict:
+    """What the agent actually uses: rules + LLM merged by app.ai.nlu.merge_nlu."""
+    from app.ai.llm import llm_nlu
+    from app.ai.nlu import merge_nlu
+
+    language, intent, slots = merge_nlu(analyze(text), llm_nlu(text))
+    return {"language": language, "intent": intent, "slots": slots}
+
+
 def eval_rag(db) -> dict:
     data = load("rag_testset.jsonl")
     hit1 = hit3 = 0
@@ -160,14 +171,41 @@ def eval_latency(db) -> dict:
     return {"turns": len(timings), "p50_ms": round(statistics.median(timings), 1), "p95_ms": round(timings[int(len(timings) * 0.95) - 1], 1)}
 
 
+def arg_value(name: str) -> str | None:
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv and sys.argv.index(name) + 1 < len(sys.argv) else None
+
+
 def main() -> None:
+    from app.core.config import settings
+
+    tag = arg_value("--tag")
+    nlu_only = "--nlu-only" in sys.argv
     results = {
+        "meta": {"tag": tag or "default", "llm_model": settings.llm_model if "--llm" in sys.argv else None},
         "nlu_rules_dev": eval_nlu(rules_predict, "nlu_testset.jsonl"),
         "nlu_rules_holdout": eval_nlu(rules_predict, "nlu_holdout.jsonl"),
     }
     if "--llm" in sys.argv:
+        from app.ai.llm import health
+
+        status = health()
+        if not status["model_available"]:
+            sys.exit(f"LLM indisponible ({status['detail']}). Vérifiez LLM_BASE_URL / LLM_MODEL.")
+        start = time.perf_counter()
         results["nlu_llm_dev"] = eval_nlu(llm_predict, "nlu_testset.jsonl")
         results["nlu_llm_holdout"] = eval_nlu(llm_predict, "nlu_holdout.jsonl")
+        n = results["nlu_llm_dev"]["n"] + results["nlu_llm_holdout"]["n"]
+        results["meta"]["llm_ms_per_message"] = round((time.perf_counter() - start) * 1000 / n, 1)
+        results["nlu_hybrid_dev"] = eval_nlu(hybrid_predict, "nlu_testset.jsonl")
+        results["nlu_hybrid_holdout"] = eval_nlu(hybrid_predict, "nlu_holdout.jsonl")
+    if tag:
+        (HERE / f"results-{tag}.json").write_text(json.dumps(results, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+        print(f"-> eval/results-{tag}.json")
+    if nlu_only:
+        for key in [k for k in results if k.startswith("nlu")]:
+            r = results[key]
+            print(f"{key:20s} langue {r['language_accuracy']:.1%}  intention {r['intent_accuracy']:.1%} (F1 {r['intent_macro_f1']:.3f})  slots F1 {r['slot_f1']:.2f}")
+        return
     with SessionLocal() as db:
         results["rag"] = eval_rag(db)
         results["orientation"] = eval_orientation(db)
