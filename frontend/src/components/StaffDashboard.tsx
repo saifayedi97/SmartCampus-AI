@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, AuthUser, apiForm, apiRequest, auth, fmtDate, json, login, patch } from "../services/api";
+import { AuthLayout, Icon, IconName, Logo, StatusBadge, initials, statusLabel } from "./ui";
 
 type Tab = "candidates" | "interviews" | "tasks" | "dashboard" | "catalog" | "admin";
 const TABS: Record<AuthUser["role"], Tab[]> = {
@@ -9,6 +10,21 @@ const TABS: Record<AuthUser["role"], Tab[]> = {
   ADMIN: ["dashboard", "candidates", "interviews", "tasks", "catalog", "admin"],
   CANDIDATE: [],
 };
+const TAB_ICON: Record<Tab, IconName> = {
+  candidates: "users",
+  interviews: "calendar",
+  tasks: "hand",
+  dashboard: "chart",
+  catalog: "book",
+  admin: "settings",
+};
+const ROLE_LABEL: Record<AuthUser["role"], string> = {
+  RESPONSIBLE: "Responsable admissions",
+  INTERVIEWER: "Responsable entretiens",
+  DIRECTION: "Direction",
+  ADMIN: "Administrateur",
+  CANDIDATE: "Candidat",
+};
 const TAB_LABEL: Record<Tab, string> = {
   candidates: "Candidats",
   interviews: "Entretiens",
@@ -16,6 +32,44 @@ const TAB_LABEL: Record<Tab, string> = {
   dashboard: "Tableau de bord",
   catalog: "Formations",
   admin: "Administration",
+};
+
+const LANG_NAME: Record<string, string> = { fr: "Français", tn_arabizi: "Arabizi", tn_arabic: "Tounsi (arabe)", ar: "Arabe", en: "Anglais" };
+const ACTION_NAME: Record<string, string> = {
+  ask_profile: "Questions de profil",
+  recommend: "Recommandations",
+  rag_answer: "Réponses documentées",
+  list_programs: "Liste des formations",
+  compare: "Comparaisons",
+  prereg: "Préinscriptions",
+  qcm_info: "Infos QCM",
+  appointment: "Rendez-vous",
+  escalate: "Escalades humaines",
+  smalltalk: "Échanges courants",
+  error: "Erreurs",
+};
+const PROFILE_FIELD: Record<string, string> = {
+  level: "Niveau",
+  bac_section: "Section du bac",
+  average: "Moyenne",
+  interests: "Centres d'intérêt",
+  dislikes: "N'aime pas",
+  considered: "Parcours envisagés",
+  pedagogy: "Pédagogie préférée",
+  progressive: "Parcours progressif",
+  career_goal: "Projet professionnel",
+  constraints: "Contraintes",
+  institution: "Établissement",
+};
+const fmtValue = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v === true ? "Oui" : v === false ? "Non" : String(v));
+
+const TAB_INTRO: Record<Tab, string> = {
+  dashboard: "Entonnoir de conversion, demande par formation et performance de l'agent.",
+  candidates: "Dossiers de préinscription, synthèse des échanges, recommandations à valider et décisions.",
+  interviews: "Entretiens planifiés, comptes rendus et créneaux disponibles.",
+  tasks: "Situations que l'agent a transmises à un humain : questions sans réponse, demandes de conseiller, inactivité.",
+  catalog: "Formations et frais utilisés par l'agent pour orienter et répondre.",
+  admin: "Documents du RAG, comptes et rôles, journaux de l'agent, e-mails et modèles IA.",
 };
 
 function useLoad<T>(path: string | null, deps: unknown[] = []): [T | null, () => void, string | null] {
@@ -91,9 +145,16 @@ function DashboardTab() {
   };
   return (
     <>
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>
+        <p className="finding">
+          {d.funnel[0]?.count ?? 0} conversations ont mené à{" "}
+          <b>
+            {d.funnel.find((f) => /pr[ée]inscription/i.test(f.stage))?.count ?? 0} préinscription(s)
+          </b>
+          , soit {d.conversion.visitor_to_prereg} % ; {Object.values(d.pending).reduce((a, b) => a + b, 0)} dossier(s) attendent une action.
+        </p>
         <button className="btn secondary small" onClick={reload}>
-          Actualiser
+          <Icon name="refresh" size={15} /> Actualiser
         </button>
       </div>
       <div className="grid-kpi">
@@ -162,9 +223,9 @@ function DashboardTab() {
             </div>
           </div>
           <h3>Langues détectées</h3>
-          <Bars rows={Object.entries(d.agent.languages)} />
+          <Bars rows={Object.entries(d.agent.languages).map(([k, v]) => [LANG_NAME[k] ?? k, v])} />
           <h3 style={{ marginTop: 10 }}>Actions de l'agent</h3>
-          <Bars rows={Object.entries(d.agent.actions)} alt />
+          <Bars rows={Object.entries(d.agent.actions).map(([k, v]) => [ACTION_NAME[k] ?? k, v])} alt />
         </div>
       </div>
     </>
@@ -234,10 +295,10 @@ function CandidateDetailPanel({ id, user, onChange }: { id: number; user: AuthUs
         <h2>
           {d.candidate.full_name} — {d.program.title}
         </h2>
-        <span className={`status ${d.pre_registration.status}`}>{d.pre_registration.status}</span>
+        <StatusBadge code={d.pre_registration.status} />
       </div>
       <p className="muted">
-        {d.candidate.email} · {d.candidate.phone || "—"} · consentement {d.pre_registration.consent ? "✔" : "✘"}
+        {d.candidate.email} · {d.candidate.phone || "—"} · consentement {d.pre_registration.consent ? "donné" : "absent"}
       </p>
       {msg && <div className="notice">{msg}</div>}
       <div className="grid-2">
@@ -245,7 +306,7 @@ function CandidateDetailPanel({ id, user, onChange }: { id: number; user: AuthUs
           <h3>Synthèse du parcours conversationnel</h3>
           <p>{d.conversation_summary.text}</p>
           <p className="muted">
-            Langues : {Object.entries(d.conversation_summary.languages).map(([k, v]) => `${k} (${v})`).join(", ") || "—"}
+            Langues : {Object.entries(d.conversation_summary.languages).map(([k, v]) => `${LANG_NAME[k] ?? k} (${v})`).join(", ") || "—"}
           </p>
           {d.conversation_summary.questions.length > 0 && (
             <>
@@ -258,16 +319,16 @@ function CandidateDetailPanel({ id, user, onChange }: { id: number; user: AuthUs
             </>
           )}
           <h3>Profil</h3>
-          <table className="data">
+          <div className="table-wrap"><table className="data">
             <tbody>
               {profileEntries.map(([k, v]) => (
                 <tr key={k}>
-                  <td className="muted">{k}</td>
-                  <td>{Array.isArray(v) ? v.join(", ") : String(v)}</td>
+                  <td className="muted">{PROFILE_FIELD[k] ?? k}</td>
+                  <td>{fmtValue(v)}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </div>
         <div>
           <h3>Recommandations de l'agent</h3>
@@ -276,7 +337,7 @@ function CandidateDetailPanel({ id, user, onChange }: { id: number; user: AuthUs
               <strong>
                 {r.rank}. {r.title}
               </strong>{" "}
-              — {r.score}% <span className={`status ${r.status}`}>{r.status}</span>
+              — {r.score}% <StatusBadge code={r.status} />
               <div className="muted">{r.justification}</div>
               {canDecide && r.status === "PROPOSED" && (
                 <div style={{ marginTop: 4, display: "flex", gap: 6 }}>
@@ -337,7 +398,7 @@ function CandidateDetailPanel({ id, user, onChange }: { id: number; user: AuthUs
           {d.appointment ? (
             <>
               <p>
-                📅 {fmtDate(d.appointment.starts_at)} · {d.appointment.location} <span className={`status ${d.appointment.outcome}`}>{d.appointment.outcome}</span>
+                {fmtDate(d.appointment.starts_at)} · {d.appointment.location} <StatusBadge code={d.appointment.outcome} />
               </p>
               {d.appointment.interviewer_notes && <pre className="mail">{d.appointment.interviewer_notes}</pre>}
               {canInterview && (
@@ -387,7 +448,7 @@ function CandidateDetailPanel({ id, user, onChange }: { id: number; user: AuthUs
           <h3 style={{ marginTop: 12 }}>Notifications envoyées</h3>
           {d.notifications.map((n, i) => (
             <div key={i} className="muted">
-              <span className={`status ${n.status}`}>{n.kind}</span> {n.subject} · {fmtDate(n.created_at)}
+              <StatusBadge code={n.kind} /> {n.subject} · {fmtDate(n.created_at)}
             </div>
           ))}
         </div>
@@ -405,7 +466,7 @@ function CandidatesTab({ user }: { user: AuthUser }) {
   return (
     <>
       <div className="panel">
-        <div style={{ display: "flex", gap: 10, alignItems: "end", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 12, alignItems: "end", flexWrap: "wrap", marginBottom: 6 }}>
           {!user.institution_code && (
             <label className="field">
               Établissement
@@ -421,14 +482,16 @@ function CandidatesTab({ user }: { user: AuthUser }) {
             <select value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">Tous</option>
               {["SUBMITTED", "QCM_DONE", "INTERVIEW_SCHEDULED", "INTERVIEWED", "ACCEPTED", "REJECTED", "ENROLLED"].map((s) => (
-                <option key={s}>{s}</option>
+                <option key={s} value={s}>
+                  {statusLabel(s)}
+                </option>
               ))}
             </select>
           </label>
           {user.institution_code && <span className="notice">Périmètre : {user.institution_code}</span>}
         </div>
         {error && <div className="alert">{error}</div>}
-        <table className="data">
+        <div className="table-wrap"><table className="data">
           <thead>
             <tr>
               <th>#</th>
@@ -453,7 +516,7 @@ function CandidatesTab({ user }: { user: AuthUser }) {
                   <span className="status">{r.institution}</span> {r.program.title}
                 </td>
                 <td>
-                  <span className={`status ${r.status}`}>{r.status}</span>
+                  <StatusBadge code={r.status} />
                 </td>
                 <td>{r.recommendation ? `${Math.round(r.recommendation.score)}%` : "—"}</td>
                 <td>{r.qcm_score ?? "—"}</td>
@@ -462,7 +525,7 @@ function CandidatesTab({ user }: { user: AuthUser }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
         {rows && !rows.length && <p className="muted">Aucun dossier.</p>}
       </div>
       {selected && <CandidateDetailPanel id={selected} user={user} onChange={reload} />}
@@ -493,7 +556,7 @@ function InterviewsTab() {
     <div className="grid-2">
       <div className="panel">
         <h2>Entretiens planifiés</h2>
-        <table className="data">
+        <div className="table-wrap"><table className="data">
           <thead>
             <tr>
               <th>Date</th>
@@ -511,12 +574,12 @@ function InterviewsTab() {
                 </td>
                 <td>{a.program}</td>
                 <td>
-                  <span className={`status ${a.outcome}`}>{a.outcome}</span>
+                  <StatusBadge code={a.outcome} />
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
         <p className="muted">Ouvrez le dossier dans l'onglet Candidats pour saisir le résultat et les observations.</p>
       </div>
       <div className="panel">
@@ -571,7 +634,7 @@ function TasksTab() {
           <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> Ouvertes uniquement
         </label>
       </div>
-      <table className="data">
+      <div className="table-wrap"><table className="data">
         <thead>
           <tr>
             <th>#</th>
@@ -594,7 +657,7 @@ function TasksTab() {
                 {t.resolution && <div className="muted">→ {t.resolution}</div>}
               </td>
               <td>
-                <span className={`status ${t.status}`}>{t.status}</span>
+                <StatusBadge code={t.status} />
               </td>
               <td>
                 {t.status === "OPEN" && (
@@ -606,7 +669,7 @@ function TasksTab() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
       {tasks && !tasks.length && <p className="muted">Rien à traiter 🎉</p>}
     </div>
   );
@@ -630,7 +693,7 @@ function CatalogTab() {
     <div className="panel">
       <h2>Formations utilisées par l'agent</h2>
       <p className="muted">Après modification, relancez la réindexation RAG (Administration) pour mettre à jour les fiches.</p>
-      <table className="data">
+      <div className="table-wrap"><table className="data">
         <thead>
           <tr>
             <th>Code</th>
@@ -663,7 +726,7 @@ function CatalogTab() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </div>
   );
 }
@@ -779,7 +842,7 @@ function AdminTab() {
             </button>
           </div>
           <div className="panel">
-            <table className="data">
+            <div className="table-wrap"><table className="data">
               <thead>
                 <tr>
                   <th>Document</th>
@@ -805,7 +868,9 @@ function AdminTab() {
                         onChange={(e) => run(async () => { await apiRequest(`/admin/documents/${d.id}`, patch({ status: e.target.value })); reloadDocs(); return null; }, "Statut mis à jour.")}
                       >
                         {["DRAFT", "PUBLISHED", "ARCHIVED"].map((s) => (
-                          <option key={s}>{s}</option>
+                          <option key={s} value={s}>
+                  {statusLabel(s)}
+                </option>
                         ))}
                       </select>
                     </td>
@@ -820,7 +885,7 @@ function AdminTab() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </div>
         </>
       )}
@@ -855,7 +920,7 @@ function AdminTab() {
               Créer
             </button>
           </div>
-          <table className="data">
+          <div className="table-wrap"><table className="data">
             <thead>
               <tr>
                 <th>Utilisateur</th>
@@ -891,13 +956,13 @@ function AdminTab() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </div>
       )}
 
       {section === "traces" && (
         <div className="panel">
-          <table className="data">
+          <div className="table-wrap"><table className="data">
             <thead>
               <tr>
                 <th>Date</th>
@@ -918,12 +983,12 @@ function AdminTab() {
                     {t.path.join(" → ")}
                     {t.error && <div className="alert">{t.error}</div>}
                   </td>
-                  <td>{t.used_llm ? "✔" : "—"}</td>
+                  <td>{t.used_llm ? "Oui" : "—"}</td>
                   <td>{t.latency_ms}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </div>
       )}
 
@@ -933,7 +998,7 @@ function AdminTab() {
           {outbox?.map((n) => (
             <details key={n.id} style={{ marginBottom: 8 }}>
               <summary>
-                <span className={`status ${n.status}`}>{n.status}</span> <span className="status">{n.kind}</span> {n.to} — {n.subject}{" "}
+                <StatusBadge code={n.status} label={n.status === "FAILED" ? "Échec d'envoi" : undefined} /> <StatusBadge code={n.kind} /> {n.to} — {n.subject}{" "}
                 <span className="muted">{fmtDate(n.created_at)}</span>
               </summary>
               <pre className="mail">{n.body}</pre>
@@ -958,10 +1023,18 @@ function StaffLogin({ onDone }: { onDone: (u: AuthUser) => void }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   return (
-    <div className="panel" style={{ maxWidth: 440, margin: "40px auto" }}>
-      <h2>Espace staff SmartCampus AI</h2>
-      <p className="muted">Responsables IIT / ISB, entretiens, direction, administration.</p>
-      {error && <div className="alert">{error}</div>}
+    <AuthLayout
+      title="Pilotez les admissions avec l'assistant."
+      subtitle="Synthèses des conversations, recommandations à valider, résultats des QCM, entretiens et indicateurs, dans un seul espace."
+      points={["Validation humaine des recommandations", "Préparation des entretiens", "Tableau de bord et entonnoir de conversion"]}
+    >
+      <h1>Espace staff</h1>
+      <p className="sub">Responsables IIT / ISB, entretiens, direction et administration.</p>
+      {error && (
+        <div className="alert">
+          <Icon name="alert" /> {error}
+        </div>
+      )}
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -980,17 +1053,21 @@ function StaffLogin({ onDone }: { onDone: (u: AuthUser) => void }) {
       >
         <label className="field">
           E-mail
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </label>
         <label className="field">
           Mot de passe
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </label>
         <button className="btn" type="submit">
           Se connecter
         </button>
       </form>
-    </div>
+      <div className="demo-hint">
+        Démo : <b>admin@smartcampus.tn</b>, <b>responsable.iit@smartcampus.tn</b>, <b>entretien@smartcampus.tn</b>, <b>direction@smartcampus.tn</b>
+        {" — "}mot de passe <b>Admin123!</b>
+      </div>
+    </AuthLayout>
   );
 }
 
@@ -1003,49 +1080,65 @@ export function StaffDashboard() {
   const [tab, setTab] = useState<Tab | null>(null);
   const active = tab && tabs.includes(tab) ? tab : tabs[0];
 
+  if (!user) return <StaffLogin onDone={setUser} />;
+
   return (
     <div className="app-shell">
       <header className="app-topbar">
-        <a className="brand" href="#/">
-          ← SmartCampus AI · Espace staff
-        </a>
-        {user && (
-          <span>
-            {user.full_name} · {user.role}
-            {user.institution_code ? ` ${user.institution_code}` : ""}{" "}
+        <div className="inner" style={{ maxWidth: "none" }}>
+          <Logo />
+          <span className="space">Espace staff</span>
+          <div className="right">
+            <span className="user-chip">
+              <span className="initials">{initials(user.full_name)}</span>
+              <span className="who">
+                {user.full_name}
+                <small>
+                  {ROLE_LABEL[user.role]}
+                  {user.institution_code ? ` · ${user.institution_code}` : ""}
+                </small>
+              </span>
+            </span>
             <button
-              className="link"
+              className="btn ghost small"
               onClick={() => {
                 auth.clear();
                 setUser(null);
               }}
             >
-              · Déconnexion
+              <Icon name="logout" size={16} /> Déconnexion
             </button>
-          </span>
-        )}
+          </div>
+        </div>
       </header>
-      <main className="app-main">
-        {!user ? (
-          <StaffLogin onDone={setUser} />
-        ) : (
-          <>
-            <div className="app-tabs">
-              {tabs.map((t) => (
-                <button key={t} className={active === t ? "active" : ""} onClick={() => setTab(t)}>
-                  {TAB_LABEL[t]}
-                </button>
-              ))}
+      <div className="staff-layout">
+        <aside className="sidebar">
+          <div className="label">Navigation</div>
+          {tabs.map((t) => (
+            <button key={t} className={active === t ? "active" : ""} onClick={() => setTab(t)}>
+              <Icon name={TAB_ICON[t]} /> {TAB_LABEL[t]}
+            </button>
+          ))}
+          <div className="role">
+            <b>{ROLE_LABEL[user.role]}</b>
+            {user.institution_code ? `Périmètre : ${user.institution_code}` : "Périmètre : IIT et ISB"}
+          </div>
+        </aside>
+        <main className="staff-main">
+          <div className="page-head">
+            <div>
+              <h1>{active ? TAB_LABEL[active] : ""}</h1>
+              <p>{active ? TAB_INTRO[active] : ""}</p>
             </div>
-            {active === "dashboard" && <DashboardTab />}
-            {active === "candidates" && <CandidatesTab user={user} />}
-            {active === "interviews" && <InterviewsTab />}
-            {active === "tasks" && <TasksTab />}
-            {active === "catalog" && <CatalogTab />}
-            {active === "admin" && <AdminTab />}
-          </>
-        )}
-      </main>
+          </div>
+          {active === "dashboard" && <DashboardTab />}
+          {active === "candidates" && <CandidatesTab user={user} />}
+          {active === "interviews" && <InterviewsTab />}
+          {active === "tasks" && <TasksTab />}
+          {active === "catalog" && <CatalogTab />}
+          {active === "admin" && <AdminTab />}
+        </main>
+      </div>
     </div>
   );
 }

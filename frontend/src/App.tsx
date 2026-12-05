@@ -26,13 +26,25 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
+  // The candidate and staff spaces use the SmartCampus app styles; the public site keeps its own.
+  useEffect(() => {
+    document.body.classList.toggle("sc-app", route !== "visitor");
+    if (route !== "visitor") window.scrollTo(0, 0);
+  }, [route]);
+
   useEffect(() => {
     apiRequest<Program[]>("/catalog/programs").then(setPrograms).catch(() => setPrograms([]));
     apiRequest<Tuition[]>("/catalog/tuitions").then(setTuitions).catch(() => setTuitions([]));
   }, []);
 
   if (route === "staff") return <StaffDashboard />;
-  if (route === "candidate") return <CandidateSpace />;
+  if (route === "candidate")
+    return (
+      <>
+        <CandidateSpace />
+        <SmartCampusWidget teaser={false} />
+      </>
+    );
 
   return (
     <>
