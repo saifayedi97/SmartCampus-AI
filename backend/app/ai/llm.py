@@ -71,8 +71,11 @@ def chat(messages: list[dict], temperature: float | None = None, max_tokens: int
         return None
 
 
-def chat_json(messages: list[dict], max_tokens: int = 500) -> dict | None:
-    raw = chat(messages, temperature=0.0, max_tokens=max_tokens, json_mode=True)
+def chat_json(messages: list[dict], max_tokens: int = 300) -> dict | None:
+    # The JSON object is extracted from the text and every value is validated afterwards (nlu.merge_nlu), so the
+    # server-side JSON mode is optional: with Ollama it constrains sampling with a grammar on the CPU, which is
+    # very slow with Qwen's 151k-token vocabulary. A model fine-tuned to answer in JSON does not need it.
+    raw = chat(messages, temperature=0.0, max_tokens=max_tokens, json_mode=settings.llm_json_mode)
     if not raw:
         return None
     match = re.search(r"\{.*\}", raw, flags=re.S)

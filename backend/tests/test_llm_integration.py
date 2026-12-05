@@ -70,8 +70,20 @@ def test_agent_uses_llm_nlu_and_rewrite(client, fake_llm):
     assert "robotique" in r["profile"]["interests"]
     assert r["profile"]["pedagogy"] == "pratique"
     assert r["reply"].startswith("Behi, fhemtek")
-    assert any(c.get("response_format") == {"type": "json_object"} for c in calls)
+    assert not any("response_format" in c for c in calls)          # JSON mode off by default (slow on Ollama)
     assert all(c["model"] == settings.llm_model for c in calls)
+
+
+def test_json_mode_is_optional(client, fake_llm, monkeypatch):
+    monkeypatch.setattr(settings, "llm_json_mode", True)
+    calls = fake_llm(lambda m: "{}")
+    Chat(client).say("aslema")
+    assert any(c.get("response_format") == {"type": "json_object"} for c in calls)
+
+
+def test_json_is_extracted_from_chatty_output(fake_llm, monkeypatch):
+    fake_llm(lambda m: 'Voici le JSON demandé :\n```json\n{"language": "fr", "intent": "ask_fees", "slots": {}}\n```')
+    assert llm.llm_nlu("combien coûte la licence ?")["intent"] == "ask_fees"
 
 
 def test_rewrite_can_be_disabled(client, fake_llm, monkeypatch):
