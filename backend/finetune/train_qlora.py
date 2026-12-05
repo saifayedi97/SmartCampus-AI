@@ -9,11 +9,12 @@ Choices
   * 4-bit NF4 base + LoRA r=16 on every attention/MLP projection (QLoRA).
   * The loss is computed on the assistant answer only (prompt/completion format), not on the
     long system prompt that is identical in every NLU example.
-  * bf16 when the GPU supports it (Ampere+), fp16 otherwise (T4, GTX 16xx).
+  * bf16 on GPUs with native support (Ampere+), fp16 otherwise (T4, GTX 16xx: bf16 would only be emulated).
 """
 
 import argparse
 import math
+from collections import Counter
 
 import torch
 from datasets import load_dataset
@@ -26,6 +27,20 @@ PRESETS = {
     "default": {"batch": 4, "grad_accum": 4},
     "4gb": {"batch": 1, "grad_accum": 16},
 }
+
+
+def fix_dtypes(model, fp16: bool) -> None:
+    """fp16 mixed precision needs fp32 trainable weights (the GradScaler cannot unscale fp16/bf16 gradients).
+    Depending on library versions, LoRA weights or non-quantised layers can come out in bf16, which also is
+    only *emulated* (slow) on T4 / GTX 16xx GPUs: normalise everything here, whatever the versions."""
+    before = Counter((str(p.dtype).removeprefix("torch."), p.requires_grad) for p in model.parameters())
+    for param in model.parameters():
+        if param.requires_grad and param.dtype != torch.float32:
+            param.data = param.data.float()
+        elif fp16 and not param.requires_grad and param.dtype == torch.bfloat16:
+            param.data = param.data.to(torch.float16)
+    after = Counter((str(p.dtype).removeprefix("torch."), p.requires_grad) for p in model.parameters())
+    print("dtypes (dtype, trainable) -> tensors | before:", dict(before), "| after:", dict(after))
 
 
 def to_prompt_completion(example: dict) -> dict:
@@ -54,12 +69,15 @@ def main() -> None:
     grad_accum = args.grad_accum or preset["grad_accum"]
 
     cuda = torch.cuda.is_available()
-    bf16 = cuda and torch.cuda.is_bf16_supported()
+    # Native bf16 needs compute capability >= 8 (Ampere+). Recent PyTorch reports True on a T4 / GTX 16xx
+    # (sm_75) because bf16 is *emulated* there, which is very slow: use fp16 on those cards.
+    bf16 = cuda and torch.cuda.get_device_capability(0)[0] >= 8
     fp16 = cuda and not bf16
     dtype = torch.bfloat16 if bf16 else (torch.float16 if fp16 else torch.float32)
     if cuda:
         props = torch.cuda.get_device_properties(0)
-        print(f"GPU: {props.name}, {props.total_memory / 2**30:.1f} GiB, precision={'bf16' if bf16 else 'fp16'}")
+        print(f"GPU: {props.name} (sm_{props.major}{props.minor}), {props.total_memory / 2**30:.1f} GiB, "
+              f"precision={'bf16' if bf16 else 'fp16'}")
     else:
         print("No GPU found: CPU run (only useful for smoke tests).")
 
@@ -94,6 +112,8 @@ def main() -> None:
     )
     trainer = SFTTrainer(model=model, args=config, train_dataset=data["train"], eval_dataset=data["validation"],
                          processing_class=tokenizer, peft_config=lora)
+    fix_dtypes(trainer.model, fp16)
+    trainer.model.print_trainable_parameters()
     trainer.train()
     if args.max_steps < 0:
         print("Validation:", trainer.evaluate())
