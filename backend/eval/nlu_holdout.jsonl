@@ -1,0 +1,30 @@
+{"text": "Bonsoir, est-ce que la licence big data est enseignée en anglais ?", "language": "fr", "intent": "ask_program_info", "slots": {"interests": ["data"]}}
+{"text": "Mon fils a un bac économie et gestion, quelles formations lui conviennent ?", "language": "fr", "intent": "orientation", "slots": {"bac_section": "ECO", "level": "BAC"}}
+{"text": "Je suis passionné par les robots et l'électronique", "language": "fr", "intent": "profile_info", "slots": {"interests": ["robotique", "electronique"]}}
+{"text": "Quel est le prix de l'architecture ?", "language": "fr", "intent": "ask_fees", "slots": {"interests": ["architecture"]}}
+{"text": "Comment je fais pour candidater au mastère ?", "language": "fr", "intent": "preregister", "slots": {}}
+{"text": "Y a-t-il des bourses pour les bons élèves ?", "language": "fr", "intent": "ask_fees", "slots": {}}
+{"text": "je veux un conseiller humain svp", "language": "fr", "intent": "human", "slots": {}}
+{"text": "Où trouver mon test QCM ?", "language": "fr", "intent": "qcm", "slots": {}}
+{"text": "Je n'aime pas la chimie", "language": "fr", "intent": "profile_info", "slots": {"dislikes": ["chimie"]}}
+{"text": "J'ai 16 de moyenne en bac maths", "language": "fr", "intent": "profile_info", "slots": {"level": "BAC", "bac_section": "MATH", "average": 16}}
+{"text": "salam, 3andkom licence fel cybersécurité ?", "language": "tn_arabizi", "intent": "ask_program_info", "slots": {"interests": ["reseaux"]}}
+{"text": "n7eb nwalli mohandes fel informatique", "language": "tn_arabizi", "intent": "profile_info", "slots": {"interests": ["informatique"], "career_goal": "present"}}
+{"text": "9adech yetkallef el mastere ?", "language": "tn_arabizi", "intent": "ask_fees", "slots": {}}
+{"text": "kifech nsajel fel ISB ?", "language": "tn_arabizi", "intent": "preregister", "slots": {}}
+{"text": "ena 5dhit el bac technique 3am li fet", "language": "tn_arabizi", "intent": "profile_info", "slots": {"level": "BAC_OBTAINED", "bac_section": "TECHNIQUE"}}
+{"text": "chnowa a7sen, licence walla prepa ?", "language": "tn_arabizi", "intent": "compare", "slots": {"considered": ["licence", "prepa"]}}
+{"text": "manich 3aref chnowa nekhtar, 3aweni", "language": "tn_arabizi", "intent": "orientation", "slots": {}}
+{"text": "n7eb nchouf el mawa3ed mta3 el entretien", "language": "tn_arabizi", "intent": "appointment", "slots": {}}
+{"text": "barcha merci ya SmartCampus", "language": "tn_arabizi", "intent": "thanks", "slots": {}}
+{"text": "le, mouch tawa", "language": "tn_arabizi", "intent": "deny", "slots": {}}
+{"text": "chnowa el 5edma ba3d el mécatronique ?", "language": "tn_arabizi", "intent": "ask_careers", "slots": {"interests": ["robotique"]}}
+{"text": "شنية الشروط باش نقرا في الماستر؟", "language": "tn_arabic", "intent": "ask_admission", "slots": {}}
+{"text": "نحب نولي مهندس في الميكانيك", "language": "tn_arabic", "intent": "profile_info", "slots": {"interests": ["mecanique"], "career_goal": "present"}}
+{"text": "قداش يدوم التحضيري؟", "language": "tn_arabic", "intent": "ask_program_info", "slots": {}}
+{"text": "عاوني نختار شعبة", "language": "tn_arabic", "intent": "orientation", "slots": {}}
+{"text": "باهي", "language": "tn_arabic", "intent": "affirm", "slots": {}}
+{"text": "ما هي الشعب المتوفرة في المعهد؟", "language": "ar", "intent": "ask_programs", "slots": {}}
+{"text": "Is there a scholarship for international students?", "language": "en", "intent": "ask_fees", "slots": {}}
+{"text": "Can I talk to a human advisor?", "language": "en", "intent": "human", "slots": {}}
+{"text": "I'm a high school student who loves physics", "language": "en", "intent": "profile_info", "slots": {"interests": ["physique"]}}

@@ -6,10 +6,12 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.errors import AppError
+from app.core.security import require_roles
 from app.models.catalog import Institution, Program, TuitionFee
 from app.schemas.catalog import ProgramCreate, ProgramOut, ProgramUpdate, TuitionCreate, TuitionOut
 
 router = APIRouter(prefix="/catalog", tags=["Catalog"])
+catalog_editor = require_roles("RESPONSIBLE")
 
 
 @router.get("/programs", response_model=list[ProgramOut])
@@ -40,7 +42,7 @@ def get_program(program_id: int, db: Session = Depends(get_db)) -> Program:
 
 
 @router.post("/programs", response_model=ProgramOut, status_code=status.HTTP_201_CREATED)
-def create_program(payload: ProgramCreate, db: Session = Depends(get_db)) -> Program:
+def create_program(payload: ProgramCreate, db: Session = Depends(get_db), _editor=Depends(catalog_editor)) -> Program:
     if not db.get(Institution, payload.institution_id):
         raise AppError(status.HTTP_404_NOT_FOUND, "INSTITUTION_NOT_FOUND", "Établissement introuvable.")
     if db.scalar(select(Program).where(Program.code == payload.code)):
@@ -53,7 +55,7 @@ def create_program(payload: ProgramCreate, db: Session = Depends(get_db)) -> Pro
 
 
 @router.patch("/programs/{program_id}", response_model=ProgramOut)
-def update_program(program_id: int, payload: ProgramUpdate, db: Session = Depends(get_db)) -> Program:
+def update_program(program_id: int, payload: ProgramUpdate, db: Session = Depends(get_db), _editor=Depends(catalog_editor)) -> Program:
     program = db.get(Program, program_id)
     if not program:
         raise AppError(status.HTTP_404_NOT_FOUND, "PROGRAM_NOT_FOUND", "Formation introuvable.")
@@ -65,7 +67,7 @@ def update_program(program_id: int, payload: ProgramUpdate, db: Session = Depend
 
 
 @router.delete("/programs/{program_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_program(program_id: int, db: Session = Depends(get_db)) -> None:
+def delete_program(program_id: int, db: Session = Depends(get_db), _editor=Depends(catalog_editor)) -> None:
     program = db.get(Program, program_id)
     if not program:
         raise AppError(status.HTTP_404_NOT_FOUND, "PROGRAM_NOT_FOUND", "Formation introuvable.")
@@ -95,7 +97,7 @@ def list_tuitions(
 
 
 @router.post("/tuitions", response_model=TuitionOut, status_code=status.HTTP_201_CREATED)
-def create_tuition(payload: TuitionCreate, db: Session = Depends(get_db)) -> TuitionFee:
+def create_tuition(payload: TuitionCreate, db: Session = Depends(get_db), _editor=Depends(catalog_editor)) -> TuitionFee:
     if not db.get(Program, payload.program_id):
         raise AppError(status.HTTP_404_NOT_FOUND, "PROGRAM_NOT_FOUND", "Formation introuvable.")
     if payload.valid_to < payload.valid_from:

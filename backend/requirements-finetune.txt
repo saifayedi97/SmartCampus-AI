@@ -1,0 +1,8 @@
+# LoRA / QLoRA fine-tuning of the open-source LLM (GPU recommended, see finetune/README.md)
+torch>=2.4
+transformers>=4.46
+peft>=0.13
+trl>=0.20          # prompt/completion datasets + completion_only_loss
+bitsandbytes>=0.44 ; platform_system == "Linux"
+datasets>=3.1
+accelerate>=1.1

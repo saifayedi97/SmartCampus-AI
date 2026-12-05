@@ -24,10 +24,13 @@ if (-not (Test-Path $EnvFile)) {
 $VenvPython = Join-Path $BackendDir ".venv\Scripts\python.exe"
 if (-not (Test-Path $VenvPython)) {
     python -m venv (Join-Path $BackendDir ".venv")
-    & $VenvPython -m pip install -r (Join-Path $BackendDir "requirements.txt")
 }
+# Always sync dependencies (fast when already satisfied; needed after a git pull)
+& $VenvPython -m pip install -q -r (Join-Path $BackendDir "requirements.txt")
 
 Set-Location $BackendDir
+# Creates the schema, seeds catalogue + demo accounts + slots, indexes the RAG corpus.
+# Use `python -m app.seed --reset` to wipe and rebuild the database.
 & $VenvPython -m app.seed
 
 # 3. Prepare Frontend
@@ -48,6 +51,8 @@ Write-Host ""
 Write-Host "SmartCampus AI is starting!" -ForegroundColor Green
 Write-Host "  Frontend : http://localhost:5173/"
 Write-Host "  Backend  : http://127.0.0.1:8000/docs"
+Write-Host "  Staff    : http://localhost:5173/#/staff   (admin@smartcampus.tn / Admin123!)"
+Write-Host "  Candidat : http://localhost:5173/#/espace  (candidat.demo@smartcampus.tn / Demo123!)"
 Write-Host "  Database : localhost:5435 (smartcampus_db)"
 
 if (-not $NoBrowser) {
