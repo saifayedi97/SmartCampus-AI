@@ -291,7 +291,7 @@ def merge_nlu(rules: NLUResult, llm_out: dict | None) -> tuple[str, str, dict]:
     """Hybrid NLU used by the agent: rules first, the (fine-tuned) LLM fills gaps.
 
     * language : the LLM decides only when the rules are unsure;
-    * intent   : the LLM refines the generic intents the rules fall back to;
+    * intent   : the LLM decides only when the rules found none ("other");
     * slots    : the LLM adds slots the rules missed and extends list slots, never overwrites a rule slot.
     """
     language, intent, slots = rules.language, rules.intent, dict(rules.slots)
@@ -299,7 +299,10 @@ def merge_nlu(rules: NLUResult, llm_out: dict | None) -> tuple[str, str, dict]:
         return language, intent, slots
     if llm_out.get("language") in LANGUAGES and rules.language_confidence < LLM_LANGUAGE_THRESHOLD:
         language = llm_out["language"]
-    if llm_out.get("intent") in INTENTS and intent in ("other", "profile_info", "ask_program_info"):
+    # Evaluation (eval/comparison.md, dev set): letting the LLM refine "profile_info"/"ask_program_info" only broke
+    # correct rule decisions (e.g. "je veux devenir data scientist" -> preregister). It now decides only when the
+    # rules found no intent at all.
+    if llm_out.get("intent") in INTENTS and intent == "other":
         intent = llm_out["intent"]
     llm_slots = llm_out.get("slots")
     for key, value in (llm_slots.items() if isinstance(llm_slots, dict) else []):
