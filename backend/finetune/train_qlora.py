@@ -4,6 +4,7 @@
     python -m finetune.build_dataset --n 3000
     python -m finetune.train_qlora                       # Colab T4 / GPU >= 8 GB
     python -m finetune.train_qlora --preset 4gb          # GTX 1650 Ti and other 4 GB cards
+Re-running the same command resumes from the last epoch checkpoint saved in --out.
 
 Choices
   * 4-bit NF4 base + LoRA r=16 on every attention/MLP projection (QLoRA).
@@ -14,12 +15,14 @@ Choices
 
 import argparse
 import math
+import os
 from collections import Counter
 
 import torch
 from datasets import load_dataset
 from peft import LoraConfig, prepare_model_for_kbit_training
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+from transformers.trainer_utils import get_last_checkpoint
 from trl import SFTConfig, SFTTrainer
 
 PRESETS = {
@@ -114,7 +117,11 @@ def main() -> None:
                          processing_class=tokenizer, peft_config=lora)
     fix_dtypes(trainer.model, fp16)
     trainer.model.print_trainable_parameters()
-    trainer.train()
+    # Resume after a lost session (Colab recycles machines): checkpoints are saved at each epoch in --out.
+    last = get_last_checkpoint(args.out) if os.path.isdir(args.out) else None
+    if last:
+        print(f"Reprise depuis {last}")
+    trainer.train(resume_from_checkpoint=last)
     if args.max_steps < 0:
         print("Validation:", trainer.evaluate())
     trainer.save_model(args.out)
