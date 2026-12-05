@@ -62,5 +62,12 @@ fi
 "${DC[@]}" up -d --build
 echo
 echo "✓ SmartCampus AI démarre (premier lancement : quelques minutes)."
-if [ -n "${DOMAIN:-}" ]; then echo "  URL : https://$DOMAIN"; else echo "  URL : http://$(hostname -I 2>/dev/null | awk '{print $1}'):${HTTP_PORT:-80}"; fi
+if [ -n "${DOMAIN:-}" ]; then
+  echo "  URL : https://$DOMAIN"
+elif [[ "${HTTP_PORT:-80}" == *:* ]]; then
+  # Bound to a local address only (e.g. behind a Cloudflare Tunnel): reachable from the server itself
+  echo "  URL locale : http://${HTTP_PORT}  (à exposer via votre tunnel / reverse proxy)"
+else
+  echo "  URL : http://$(hostname -I 2>/dev/null | awk '{print $1}'):${HTTP_PORT:-80}"
+fi
 echo "  Logs : ./deploy/deploy.sh logs"
