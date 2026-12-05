@@ -354,7 +354,7 @@ export function CandidateSpace() {
       <main className="app-main" style={{ maxWidth: 1040 }}>
         <div className="page-head">
           <div>
-            <h1>Bonjour {firstName} 👋</h1>
+            <h1>Bonjour {firstName}</h1>
             <p>Suivez votre candidature et les prochaines étapes.</p>
           </div>
           <button className="btn secondary" onClick={() => openChat()}>

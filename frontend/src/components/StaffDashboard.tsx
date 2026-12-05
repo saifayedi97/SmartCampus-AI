@@ -145,9 +145,16 @@ function DashboardTab() {
   };
   return (
     <>
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>
+        <p className="finding">
+          {d.funnel[0]?.count ?? 0} conversations ont mené à{" "}
+          <b>
+            {d.funnel.find((f) => /pr[ée]inscription/i.test(f.stage))?.count ?? 0} préinscription(s)
+          </b>
+          , soit {d.conversion.visitor_to_prereg} % ; {Object.values(d.pending).reduce((a, b) => a + b, 0)} dossier(s) attendent une action.
+        </p>
         <button className="btn secondary small" onClick={reload}>
-          Actualiser
+          <Icon name="refresh" size={15} /> Actualiser
         </button>
       </div>
       <div className="grid-kpi">
@@ -291,7 +298,7 @@ function CandidateDetailPanel({ id, user, onChange }: { id: number; user: AuthUs
         <StatusBadge code={d.pre_registration.status} />
       </div>
       <p className="muted">
-        {d.candidate.email} · {d.candidate.phone || "—"} · consentement {d.pre_registration.consent ? "✔" : "✘"}
+        {d.candidate.email} · {d.candidate.phone || "—"} · consentement {d.pre_registration.consent ? "donné" : "absent"}
       </p>
       {msg && <div className="notice">{msg}</div>}
       <div className="grid-2">
@@ -391,7 +398,7 @@ function CandidateDetailPanel({ id, user, onChange }: { id: number; user: AuthUs
           {d.appointment ? (
             <>
               <p>
-                📅 {fmtDate(d.appointment.starts_at)} · {d.appointment.location} <StatusBadge code={d.appointment.outcome} />
+                {fmtDate(d.appointment.starts_at)} · {d.appointment.location} <StatusBadge code={d.appointment.outcome} />
               </p>
               {d.appointment.interviewer_notes && <pre className="mail">{d.appointment.interviewer_notes}</pre>}
               {canInterview && (
@@ -976,7 +983,7 @@ function AdminTab() {
                     {t.path.join(" → ")}
                     {t.error && <div className="alert">{t.error}</div>}
                   </td>
-                  <td>{t.used_llm ? "✔" : "—"}</td>
+                  <td>{t.used_llm ? "Oui" : "—"}</td>
                   <td>{t.latency_ms}</td>
                 </tr>
               ))}

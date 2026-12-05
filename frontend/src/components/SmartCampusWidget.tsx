@@ -76,7 +76,7 @@ const PREREG_PHRASE: Record<string, (title: string) => string> = {
 function BotAvatar() {
   return (
     <span className="avatar sm" aria-hidden="true">
-      <Icon name="bot" size={16} />
+      <Icon name="chat" size={14} />
     </span>
   );
 }
@@ -90,7 +90,10 @@ function RecommendationCard({ card, onPreregister }: { card: RecoCard; onPreregi
           {card.rank && <span className="r-rank">{card.rank}.</span>}
           {card.title}
         </div>
-        <span className="score">{score} %</span>
+        <span className="score">
+          {score}
+          <small> %</small>
+        </span>
       </div>
       <div className="meter" aria-label={`Compatibilité ${score} %`}>
         <i style={{ width: `${score}%` }} />
@@ -342,10 +345,10 @@ export function SmartCampusWidget({ teaser = true }: { teaser?: boolean }) {
         <div className={`sc-panel ${expanded ? "expanded" : ""}`} role="dialog" aria-label="Assistant SmartCampus AI">
           <div className="sc-head">
             <span className="avatar">
-              <Icon name="bot" size={22} />
+              <Icon name="chat" size={19} />
             </span>
             <div className="who">
-              <strong>SmartCampus AI</strong>
+              <strong>Assistant SmartCampus</strong>
               <span title="Langue détectée">En ligne · {LANG_LABEL[language] ?? language}</span>
             </div>
             <div className="tools">
@@ -490,7 +493,7 @@ export function SmartCampusWidget({ teaser = true }: { teaser?: boolean }) {
             <Icon name="close" size={16} />
           </button>
           <p>
-            <strong>Aslema 👋</strong> Je vous aide à choisir votre formation à l'IIT ou l'ISB, en français, en tounsi ou en arabizi.
+            <strong>Aslema.</strong> Une question sur une formation, les frais ou l'admission ? Écrivez en français, en tounsi ou en arabizi.
           </p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button type="button" className="sc-chip" onClick={() => sendMessage("Trouver mon orientation")}>
@@ -507,13 +510,16 @@ export function SmartCampusWidget({ teaser = true }: { teaser?: boolean }) {
         <button
           type="button"
           className="sc-launcher"
-          aria-label="Ouvrir l'assistant SmartCampus AI"
+          aria-label="Ouvrir l'assistant SmartCampus"
           onClick={() => {
             setChatOpen(true);
             setBubbleOpen(false);
           }}
         >
-          <Icon name="chat" size={28} />
+          <span className="mark">
+            <Icon name="chat" size={20} />
+          </span>
+          <span className="txt">Poser une question</span>
         </button>
       )}
     </div>

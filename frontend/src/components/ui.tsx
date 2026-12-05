@@ -94,18 +94,16 @@ export function Icon({ name, size = 18, stroke = 2 }: { name: IconName; size?: n
 
 // ---------------------------------------------------------------------------
 export function Logo({ subtitle, light = false }: { subtitle?: string; light?: boolean }) {
+  // A station on a line: the product's mark.
   return (
     <a className="brand" href="#/" style={light ? { color: "#fff" } : undefined}>
-      <span className="brand-mark">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M22 9 12 4 2 9l10 5 10-5Z" fill="#fff" />
-          <path d="M6 11.2v4.6c3 2 9 2 12 0v-4.6L12 14l-6-2.8Z" fill="#fff" opacity=".7" />
-          <circle cx="19.5" cy="4.5" r="2.5" fill="#f2b01e" />
-        </svg>
-      </span>
+      <svg width="34" height="22" viewBox="0 0 34 22" aria-hidden="true">
+        <rect x="0" y="8" width="34" height="6" rx="3" fill={light ? "#fff" : "var(--red)"} opacity={light ? 0.45 : 1} />
+        <circle cx="17" cy="11" r="8" fill={light ? "var(--blue)" : "#fff"} stroke={light ? "#fff" : "var(--blue)"} strokeWidth="5" />
+      </svg>
       <span>
-        SmartCampus <span className="brand-ai">AI</span>
-        {subtitle && <small style={light ? { color: "rgba(255,255,255,.7)" } : undefined}>{subtitle}</small>}
+        SmartCampus
+        {subtitle && <small>{subtitle}</small>}
       </span>
     </a>
   );
