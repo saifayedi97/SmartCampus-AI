@@ -14,6 +14,7 @@ Choices
 
 import argparse
 import math
+from collections import Counter
 
 import torch
 from datasets import load_dataset
@@ -26,6 +27,20 @@ PRESETS = {
     "default": {"batch": 4, "grad_accum": 4},
     "4gb": {"batch": 1, "grad_accum": 16},
 }
+
+
+def fix_dtypes(model, fp16: bool) -> None:
+    """fp16 mixed precision needs fp32 trainable weights (the GradScaler cannot unscale fp16/bf16 gradients).
+    Depending on library versions, LoRA weights or non-quantised layers can come out in bf16, which also is
+    only *emulated* (slow) on T4 / GTX 16xx GPUs: normalise everything here, whatever the versions."""
+    before = Counter((str(p.dtype).removeprefix("torch."), p.requires_grad) for p in model.parameters())
+    for param in model.parameters():
+        if param.requires_grad and param.dtype != torch.float32:
+            param.data = param.data.float()
+        elif fp16 and not param.requires_grad and param.dtype == torch.bfloat16:
+            param.data = param.data.to(torch.float16)
+    after = Counter((str(p.dtype).removeprefix("torch."), p.requires_grad) for p in model.parameters())
+    print("dtypes (dtype, trainable) -> tensors | before:", dict(before), "| after:", dict(after))
 
 
 def to_prompt_completion(example: dict) -> dict:
@@ -97,6 +112,8 @@ def main() -> None:
     )
     trainer = SFTTrainer(model=model, args=config, train_dataset=data["train"], eval_dataset=data["validation"],
                          processing_class=tokenizer, peft_config=lora)
+    fix_dtypes(trainer.model, fp16)
+    trainer.model.print_trainable_parameters()
     trainer.train()
     if args.max_steps < 0:
         print("Validation:", trainer.evaluate())
