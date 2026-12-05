@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     llm_temperature: float = 0.3
     # Let the LLM rephrase the agent's factual drafts in the candidate's language (NLU always uses it when enabled)
     llm_rewrite: bool = True
+    # Ask the server for constrained JSON output (slow with Ollama's grammar sampling; not needed, see llm.chat_json)
+    llm_json_mode: bool = False
 
     # --- Embeddings / RAG ---
     # "hash" = dependency-free multilingual char n-gram embeddings (default, offline)
