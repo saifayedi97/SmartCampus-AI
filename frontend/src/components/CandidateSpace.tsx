@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, AuthUser, apiRequest, auth, fmtDate, json, login, refreshMe, register } from "../services/api";
-import type { Program } from "./IitReplica";
+import { AuthLayout, CYCLE_LABEL, Icon, Logo, Program, StatusBadge, initials, openChat } from "./ui";
 
 interface PreReg {
   id: number;
@@ -55,15 +55,19 @@ const STEPS = [
 ];
 
 function Timeline({ status }: { status: string }) {
-  const idx = STEPS.findIndex((s) => s.key === status);
+  const idx = STEPS.findIndex((st) => st.key === status);
   const current = status === "REJECTED" ? 4 : idx;
   return (
     <div className="timeline">
-      {STEPS.map((s, i) => (
-        <div key={s.key} className={`step ${i < current || status === "ENROLLED" ? "done" : i === current ? "current" : ""}`}>
-          {i === 4 && status === "REJECTED" ? "Non retenu" : s.label}
-        </div>
-      ))}
+      {STEPS.map((st, i) => {
+        const cls =
+          i === 4 && status === "REJECTED" ? "rejected" : i < current || status === "ENROLLED" ? "done" : i === current ? "current" : "";
+        return (
+          <div key={st.key} className={`step ${cls}`} data-n={i + 1}>
+            {i === 4 && status === "REJECTED" ? "Non retenu" : st.label}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -83,41 +87,64 @@ function AuthForms({ onDone }: { onDone: (u: AuthUser) => void }) {
     }
   };
   return (
-    <div className="panel" style={{ maxWidth: 460, margin: "30px auto" }}>
-      <h2>{mode === "login" ? "Connexion à l'espace candidat" : "Créer mon compte candidat"}</h2>
-      <p className="muted">
-        Si vous vous êtes préinscrit via le chat, vos identifiants (mot de passe provisoire) vous ont été envoyés par e-mail.
+    <AuthLayout
+      title="Suivez votre candidature, étape par étape."
+      subtitle="Votre espace réunit votre dossier, votre QCM personnalisé, la réservation de votre entretien et les messages de l'équipe d'admission."
+      points={["QCM ciblé avant l'entretien", "Réservation d'entretien en ligne", "Notifications et décisions au même endroit"]}
+    >
+      <h1>{mode === "login" ? "Connexion" : "Créer mon compte"}</h1>
+      <p className="sub">
+        {mode === "login"
+          ? "Préinscrit via le chat ? Vos identifiants provisoires vous ont été envoyés par e-mail."
+          : "Créez votre compte pour déposer une préinscription."}
       </p>
-      {error && <div className="alert">{error}</div>}
+      {error && (
+        <div className="alert">
+          <Icon name="alert" /> {error}
+        </div>
+      )}
       <form onSubmit={submit}>
         {mode === "register" && (
           <>
             <label className="field">
               Nom et prénom
-              <input required value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
+              <input required autoComplete="name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
             </label>
             <label className="field">
               Téléphone
-              <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <input autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
             </label>
           </>
         )}
         <label className="field">
           E-mail
-          <input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          <input type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         </label>
         <label className="field">
           Mot de passe
-          <input type="password" required minLength={mode === "register" ? 8 : 1} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+          <input
+            type="password"
+            required
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
+            minLength={mode === "register" ? 8 : 1}
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+          />
         </label>
         <button className="btn" type="submit">
           {mode === "login" ? "Se connecter" : "Créer le compte"}
-        </button>{" "}
-        <button type="button" className="btn secondary" onClick={() => setMode(mode === "login" ? "register" : "login")}>
-          {mode === "login" ? "Créer un compte" : "J'ai déjà un compte"}
         </button>
       </form>
-    </div>
+      <div className="switch">
+        {mode === "login" ? "Pas encore de compte ? " : "Déjà un compte ? "}
+        <button type="button" onClick={() => setMode(mode === "login" ? "register" : "login")}>
+          {mode === "login" ? "Créer un compte" : "Se connecter"}
+        </button>
+      </div>
+      <div className="demo-hint">
+        Compte de démonstration : <b>candidat.demo@smartcampus.tn</b> / <b>Demo123!</b>
+      </div>
+    </AuthLayout>
   );
 }
 
@@ -147,47 +174,68 @@ function QcmRunner({ qcmId, onDone }: { qcmId: number; onDone: () => void }) {
     }
   };
 
-  if (error) return <div className="alert">{error}</div>;
+  if (error)
+    return (
+      <div className="alert" style={{ marginTop: 18 }}>
+        <Icon name="alert" /> {error}
+      </div>
+    );
   if (result)
     return (
-      <div className="panel">
-        <h3>Résultat du QCM — {program}</h3>
-        <div className="grid-kpi">
-          <div className="kpi">
-            <div className="label">Score</div>
-            <div className="value">{result.score}/100</div>
-            <div className="sub">
-              {result.correct}/{result.total} bonnes réponses · niveau {result.level}
-            </div>
+      <div className="panel" style={{ marginTop: 18, marginBottom: 0, background: "var(--bg)", boxShadow: "none" }}>
+        <div className="panel-head">
+          <h3>Résultat du QCM — {program}</h3>
+        </div>
+        <div style={{ display: "flex", gap: 28, flexWrap: "wrap", alignItems: "center", marginBottom: 18 }}>
+          <div className="score-big">
+            {result.score}
+            <small>/100</small>
+          </div>
+          <div className="muted">
+            {result.correct} bonnes réponses sur {result.total}
+            <br />
+            Niveau : <b style={{ color: "var(--ink-900)" }}>{result.level}</b>
           </div>
         </div>
-        {Object.entries(result.domain_scores).map(([d, s]) => (
+        {Object.entries(result.domain_scores).map(([d, sc]) => (
           <div key={d} className="bar-row">
-            <span>{d}</span>
+            <span style={{ textTransform: "capitalize" }}>{d}</span>
             <div className="track">
-              <div className="fill" style={{ width: `${s}%` }} />
+              <div className="fill" style={{ width: `${sc}%` }} />
             </div>
-            <span>{s}%</span>
+            <span>{sc}%</span>
           </div>
         ))}
-        <p className="muted">Ce QCM prépare votre entretien : il ne décide pas de votre admission. Étape suivante : réservez votre entretien ci-dessous.</p>
+        <div className="notice" style={{ marginTop: 14, marginBottom: 0 }}>
+          <Icon name="checkCircle" /> Ce QCM prépare votre entretien : il ne décide pas de votre admission.
+        </div>
       </div>
     );
   const answered = Object.keys(answers).length;
   return (
-    <div className="panel">
-      <h3>QCM personnalisé — {program}</h3>
-      <p className="muted">
-        {questions.length} questions · connaissances du domaine, motivation et besoins d'accompagnement. Prenez votre temps.
+    <div className="panel" style={{ marginTop: 18, marginBottom: 0, background: "var(--bg)", boxShadow: "none" }}>
+      <div className="panel-head">
+        <h3>QCM personnalisé — {program}</h3>
+        <span className="muted">
+          {answered}/{questions.length} réponses
+        </span>
+      </div>
+      <p className="muted" style={{ marginTop: -6 }}>
+        Connaissances du domaine, motivation et besoins d'accompagnement. Il n'y a pas de piège : répondez sincèrement.
       </p>
+      <div className="progress">
+        <div style={{ width: `${questions.length ? (100 * answered) / questions.length : 0}%` }} />
+      </div>
       {questions.map((q, i) => (
         <div key={q.id} className="qcm-question">
-          <div style={{ fontWeight: 600, marginBottom: 4 }}>
-            {i + 1}. {q.question}{" "}
-            <span className="status">{q.type === "knowledge" ? q.skill : q.type === "motivation" ? "Motivation" : "Accompagnement"}</span>
+          <div className="q">
+            <span>
+              {i + 1}. {q.question}
+            </span>
+            <span className="badge plain">{q.type === "knowledge" ? q.skill : q.type === "motivation" ? "Motivation" : "Accompagnement"}</span>
           </div>
           {q.choices.map((c, ci) => (
-            <label key={ci}>
+            <label key={ci} className={answers[q.id] === ci ? "checked" : ""}>
               <input type="radio" name={q.id} checked={answers[q.id] === ci} onChange={() => setAnswers({ ...answers, [q.id]: ci })} />
               {c}
             </label>
@@ -217,13 +265,17 @@ function Booking({ preregId, onBooked }: { preregId: number; onBooked: () => voi
   };
   return (
     <div>
-      <h3>Réserver mon entretien</h3>
-      {error && <div className="alert">{error}</div>}
-      {!slots.length && <p className="muted">Aucun créneau disponible pour le moment : un conseiller vous contactera.</p>}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        {slots.slice(0, 10).map((s) => (
-          <button key={s.id} className="btn secondary small" onClick={() => book(s.id)}>
-            {fmtDate(s.starts_at)}
+      {error && (
+        <div className="alert">
+          <Icon name="alert" /> {error}
+        </div>
+      )}
+      {!slots.length && <p>Aucun créneau disponible pour le moment : un conseiller vous contactera.</p>}
+      {slots.length > 0 && <p>Choisissez un créneau : vous recevrez une invitation par e-mail.</p>}
+      <div className="slots">
+        {slots.slice(0, 10).map((sl) => (
+          <button key={sl.id} onClick={() => book(sl.id)}>
+            {fmtDate(sl.starts_at)}
           </button>
         ))}
       </div>
@@ -269,130 +321,176 @@ export function CandidateSpace() {
     }
   };
 
+  if (!user || !auth.token()) return <AuthForms onDone={setUser} />;
+
+  const firstName = user.full_name.split(" ")[0];
   return (
     <div className="app-shell">
       <header className="app-topbar">
-        <a className="brand" href="#/">
-          ← SmartCampus AI · Espace candidat
-        </a>
-        {user && (
-          <span>
-            {user.full_name}{" "}
+        <div className="inner">
+          <Logo />
+          <span className="space">Espace candidat</span>
+          <div className="right">
+            <span className="user-chip">
+              <span className="initials">{initials(user.full_name)}</span>
+              <span className="who">
+                {user.full_name}
+                <small>{user.email}</small>
+              </span>
+            </span>
             <button
-              className="link"
+              className="btn ghost small"
               onClick={() => {
                 auth.clear();
                 setUser(null);
                 setDossier(null);
               }}
             >
-              · Déconnexion
+              <Icon name="logout" size={16} /> Déconnexion
             </button>
-          </span>
-        )}
+          </div>
+        </div>
       </header>
-      <main className="app-main">
-        {!user || !auth.token() ? (
-          <AuthForms onDone={setUser} />
-        ) : (
-          <>
-            {error && <div className="alert">{error}</div>}
-            {dossier?.pre_registrations.map((pr) => (
-              <div className="panel" key={pr.id}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-                  <h2>
-                    Dossier n°{pr.id} — {pr.program.title}
-                  </h2>
-                  <span className={`status ${pr.status}`}>{pr.status}</span>
+      <main className="app-main" style={{ maxWidth: 1040 }}>
+        <div className="page-head">
+          <div>
+            <h1>Bonjour {firstName} 👋</h1>
+            <p>Suivez votre candidature et les prochaines étapes.</p>
+          </div>
+          <button className="btn secondary" onClick={() => openChat()}>
+            <Icon name="chat" size={16} /> Poser une question
+          </button>
+        </div>
+        {error && (
+          <div className="alert">
+            <Icon name="alert" /> {error}
+          </div>
+        )}
+
+        {dossier?.pre_registrations.map((pr) => (
+          <section className="panel" key={pr.id}>
+            <div className="dossier-head">
+              <div>
+                <div className="ref">
+                  Dossier n°{pr.id} · {CYCLE_LABEL[pr.program.cycle] ?? pr.program.cycle}
                 </div>
-                <Timeline status={pr.status} />
-                <div className="grid-2" style={{ marginTop: 14 }}>
-                  <div>
-                    <h3>QCM ciblé</h3>
-                    {pr.qcm?.status === "SUBMITTED" ? (
-                      <p>
-                        ✅ Passé — score <strong>{pr.qcm.score}/100</strong>{" "}
-                        <button className="btn secondary small" onClick={() => setOpenQcm(pr.qcm!.id)}>
-                          Détail
-                        </button>
-                      </p>
-                    ) : pr.qcm ? (
-                      <button className="btn gold" onClick={() => setOpenQcm(pr.qcm!.id)}>
-                        Passer mon QCM ({pr.qcm.n_questions} questions)
-                      </button>
-                    ) : (
-                      <p className="muted">Non disponible.</p>
-                    )}
-                  </div>
-                  <div>
-                    {pr.appointment ? (
-                      <>
-                        <h3>Entretien</h3>
-                        <p>
-                          📅 {fmtDate(pr.appointment.starts_at)}
-                          <br />
-                          {pr.appointment.location} · <span className={`status ${pr.appointment.status}`}>{pr.appointment.status}</span>
-                        </p>
-                        <p className="muted">Munissez-vous des copies de vos diplômes et relevés de notes.</p>
-                      </>
-                    ) : pr.status === "QCM_DONE" ? (
-                      <Booking preregId={pr.id} onBooked={load} />
-                    ) : (
-                      <>
-                        <h3>Entretien</h3>
-                        <p className="muted">Disponible après le QCM.</p>
-                      </>
-                    )}
-                  </div>
+                <h2>{pr.program.title}</h2>
+              </div>
+              <StatusBadge code={pr.status} />
+            </div>
+            <Timeline status={pr.status} />
+            <div className="action-cards">
+              <div className="action-card">
+                <div className="ac-head">
+                  <span className="ico">
+                    <Icon name="file" />
+                  </span>
+                  <h3>QCM ciblé</h3>
                 </div>
-                {openQcm && openQcm === pr.qcm?.id && (
-                  <QcmRunner
-                    qcmId={openQcm}
-                    onDone={() => {
-                      load();
-                    }}
-                  />
+                {pr.qcm?.status === "SUBMITTED" ? (
+                  <>
+                    <p>
+                      Passé — score <b>{pr.qcm.score}/100</b>
+                    </p>
+                    <button className="btn secondary small" onClick={() => setOpenQcm(openQcm === pr.qcm!.id ? null : pr.qcm!.id)}>
+                      {openQcm === pr.qcm.id ? "Masquer le détail" : "Voir le détail"}
+                    </button>
+                  </>
+                ) : pr.qcm ? (
+                  <>
+                    <p>{pr.qcm.n_questions} questions adaptées à la formation, environ 10 minutes.</p>
+                    <button className="btn gold small" onClick={() => setOpenQcm(pr.qcm!.id)}>
+                      Commencer le QCM <Icon name="arrowRight" size={15} />
+                    </button>
+                  </>
+                ) : (
+                  <p className="muted">Non disponible.</p>
                 )}
               </div>
-            ))}
-            {dossier && dossier.pre_registrations.length === 0 && (
-              <div className="panel">
-                <h2>Nouvelle préinscription</h2>
-                <p className="muted">Vous hésitez ? Le chat SmartCampus AI (en bas à droite de l'accueil) vous propose un parcours adapté.</p>
-                <label className="field">
-                  Formation
-                  <select value={newPrereg.program_id} onChange={(e) => setNewPrereg({ ...newPrereg, program_id: Number(e.target.value) })}>
-                    <option value={0}>— Choisir —</option>
-                    {programs.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.title} ({p.cycle})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label style={{ display: "flex", gap: 8, fontSize: 13.5, margin: "8px 0 12px" }}>
-                  <input type="checkbox" checked={newPrereg.consent} onChange={(e) => setNewPrereg({ ...newPrereg, consent: e.target.checked })} />
-                  J'accepte que l'IIT/ISB traite mes données pour ma candidature et me recontacte.
-                </label>
-                <button className="btn" disabled={!newPrereg.program_id || !newPrereg.consent} onClick={createPrereg}>
-                  Envoyer ma préinscription
-                </button>
+              <div className="action-card">
+                <div className="ac-head">
+                  <span className="ico">
+                    <Icon name="calendar" />
+                  </span>
+                  <h3>Entretien</h3>
+                </div>
+                {pr.appointment ? (
+                  <>
+                    <p>
+                      <b>{fmtDate(pr.appointment.starts_at)}</b>
+                      <br />
+                      {pr.appointment.location}
+                    </p>
+                    <p className="muted" style={{ marginBottom: 0 }}>
+                      Pensez à apporter les copies de vos diplômes et relevés de notes.
+                    </p>
+                  </>
+                ) : pr.status === "QCM_DONE" ? (
+                  <Booking preregId={pr.id} onBooked={load} />
+                ) : (
+                  <p className="muted" style={{ marginBottom: 0 }}>
+                    La réservation s'ouvre après le QCM.
+                  </p>
+                )}
               </div>
-            )}
-            <div className="panel">
-              <h2>Mes notifications</h2>
-              {!notifs.length && <p className="muted">Aucune notification.</p>}
-              {notifs.map((n) => (
-                <details key={n.id} style={{ marginBottom: 8 }}>
-                  <summary>
-                    <span className={`status ${n.kind}`}>{n.kind}</span> {n.subject} <span className="muted">· {fmtDate(n.created_at)}</span>
-                  </summary>
-                  <pre className="mail">{n.body}</pre>
-                </details>
-              ))}
             </div>
-          </>
+            {openQcm && openQcm === pr.qcm?.id && <QcmRunner qcmId={openQcm} onDone={load} />}
+          </section>
+        ))}
+
+        {dossier && dossier.pre_registrations.length === 0 && (
+          <section className="panel">
+            <h2>Nouvelle préinscription</h2>
+            <p className="muted" style={{ marginTop: -6, marginBottom: 18 }}>
+              Vous hésitez ? L'assistant vous propose des parcours adaptés à votre profil.{" "}
+              <button className="btn ghost small" style={{ padding: "2px 6px" }} onClick={() => openChat("Trouver mon orientation")}>
+                Demander conseil
+              </button>
+            </p>
+            <label className="field">
+              Formation
+              <select value={newPrereg.program_id} onChange={(e) => setNewPrereg({ ...newPrereg, program_id: Number(e.target.value) })}>
+                <option value={0}>— Choisir une formation —</option>
+                {programs.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title} · {CYCLE_LABEL[p.cycle] ?? p.cycle}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={newPrereg.consent} onChange={(e) => setNewPrereg({ ...newPrereg, consent: e.target.checked })} />
+              J'accepte que l'IIT/ISB traite mes données pour ma candidature et me recontacte.
+            </label>
+            <button className="btn" disabled={!newPrereg.program_id || !newPrereg.consent} onClick={createPrereg}>
+              Envoyer ma préinscription
+            </button>
+          </section>
         )}
+
+        <section className="panel">
+          <div className="panel-head">
+            <h2>Mes notifications</h2>
+            <span className="muted">{notifs.length} message(s)</span>
+          </div>
+          {!notifs.length && (
+            <div className="empty">
+              <div className="ico">
+                <Icon name="mail" size={24} />
+              </div>
+              <h3>Aucune notification</h3>
+              Les confirmations, invitations et décisions apparaîtront ici.
+            </div>
+          )}
+          {notifs.map((n) => (
+            <details key={n.id} className="notif">
+              <summary>
+                <StatusBadge code={n.kind} /> <b>{n.subject}</b> <span className="when">{fmtDate(n.created_at)}</span>
+              </summary>
+              <pre className="mail">{n.body}</pre>
+            </details>
+          ))}
+        </section>
       </main>
     </div>
   );

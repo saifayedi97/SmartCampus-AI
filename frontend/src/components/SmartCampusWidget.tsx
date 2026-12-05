@@ -1,6 +1,6 @@
-import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, apiForm, apiRequest, auth, json } from "../services/api";
+import { Icon, OPEN_CHAT_EVENT } from "./ui";
 
 interface Source {
   title: string;
@@ -73,49 +73,63 @@ const PREREG_PHRASE: Record<string, (title: string) => string> = {
   en: (t) => `I want to register for ${t}`,
 };
 
-function RobotMiniAvatar({ size = 34 }: { size?: number }) {
+function BotAvatar() {
   return (
-    <div style={{ width: size, height: size, flexShrink: 0 }}>
-      <DotLottieReact src="/iit-twin/sp-robot.lottie" loop autoplay style={{ width: "100%", height: "100%" }} />
-    </div>
+    <span className="avatar sm" aria-hidden="true">
+      <Icon name="bot" size={16} />
+    </span>
   );
 }
 
 function RecommendationCard({ card, onPreregister }: { card: RecoCard; onPreregister: () => void }) {
+  const score = Math.round(Math.min(100, card.score));
   return (
-    <div className="sc-reco-card">
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
-        <strong style={{ fontSize: 13.5, color: "#1e293b" }}>
-          {card.rank ? `${card.rank}. ` : ""}
+    <div className="sc-reco">
+      <div className="r-top">
+        <div className="r-title">
+          {card.rank && <span className="r-rank">{card.rank}.</span>}
           {card.title}
-        </strong>
-        <span className="sc-badge">{card.institution}</span>
-      </div>
-      <div className="sc-meter" aria-label={`Compatibilité ${card.score}%`}>
-        <div style={{ width: `${Math.min(100, card.score)}%` }} />
-      </div>
-      <div style={{ fontSize: 12, color: "#475569", margin: "4px 0" }}>
-        Compatibilité {Math.round(card.score)} % · {card.duration_years} ans{card.fee ? ` · ${card.fee}` : ""}
-      </div>
-      {card.reasons.slice(0, 2).map((r) => (
-        <div key={r} style={{ fontSize: 12, color: "#166534" }}>
-          ✓ {r}
         </div>
-      ))}
-      {card.attention.slice(0, 1).map((r) => (
-        <div key={r} style={{ fontSize: 12, color: "#b45309" }}>
-          ⚠ {r}
-        </div>
-      ))}
-      <button type="button" className="sc-chip" style={{ marginTop: 6 }} onClick={onPreregister}>
+        <span className="score">{score} %</span>
+      </div>
+      <div className="meter" aria-label={`Compatibilité ${score} %`}>
+        <i style={{ width: `${score}%` }} />
+      </div>
+      <div className="meta">
+        <span className={`badge ${card.institution.toLowerCase()}`}>{card.institution}</span>
+        <span>{card.duration_years} ans</span>
+        {card.fee && <span>· {card.fee}</span>}
+      </div>
+      <ul>
+        {card.reasons.slice(0, 2).map((r) => (
+          <li key={r} className="ok">
+            <Icon name="check" size={14} /> {r}
+          </li>
+        ))}
+        {card.attention.slice(0, 1).map((r) => (
+          <li key={r} className="warn">
+            <Icon name="alert" size={14} /> {r}
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="btn small" onClick={onPreregister}>
         Me préinscrire
       </button>
     </div>
   );
 }
 
-export function SmartCampusWidget() {
-  const [bubbleOpen, setBubbleOpen] = useState(true);
+export function SmartCampusWidget({ teaser = true }: { teaser?: boolean }) {
+  // The welcome bubble appears after a short delay, on the home page only.
+  const [bubbleOpen, setBubbleOpen] = useState(false);
+  useEffect(() => {
+    if (!teaser || sessionStorage.getItem("sc_teaser_seen")) return;
+    const t = window.setTimeout(() => {
+      setBubbleOpen(true);
+      sessionStorage.setItem("sc_teaser_seen", "1");
+    }, 4000);
+    return () => window.clearTimeout(t);
+  }, [teaser]);
   const [chatOpen, setChatOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
@@ -139,6 +153,19 @@ export function SmartCampusWidget() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // Any "Parler à l'assistant" button on the site opens the chat (optionally with a message to send).
+  const pendingRef = useRef<string | null>(null);
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const message = (e as CustomEvent<{ message?: string }>).detail?.message;
+      setChatOpen(true);
+      setBubbleOpen(false);
+      if (message) pendingRef.current = message;
+    };
+    window.addEventListener(OPEN_CHAT_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_CHAT_EVENT, onOpen);
   }, []);
 
   useEffect(() => {
@@ -296,172 +323,181 @@ export function SmartCampusWidget() {
     setSuggestions(["Les parcours IIT / ISB", "Trouver mon orientation", "Frais de scolarité"]);
   };
 
+  // Send a message requested by an "open chat" button once the conversation is ready.
+  useEffect(() => {
+    if (chatOpen && pendingRef.current && messages.length && !isTyping) {
+      const m = pendingRef.current;
+      pendingRef.current = null;
+      sendMessage(m);
+    }
+  });
+
+  const ctaLabel = (type?: string) =>
+    type === "login_required" ? "Me connecter à mon espace candidat" : type === "appointment" ? "Voir mon rendez-vous" : "Passer mon QCM dans mon espace";
+
   return (
     <div className="sc-widget-root">
       {chatOpen && expanded && <div className="sc-backdrop" onClick={() => setExpanded(false)} aria-hidden="true" />}
       {chatOpen && (
-        <div className={`sc-chat-drawer ${expanded ? "expanded" : ""}`} role="dialog" aria-label="SmartCampus AI Assistant">
-          <div className="sc-chat-header">
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <div style={{ position: "relative" }}>
-                <RobotMiniAvatar size={38} />
-                <span className="sc-online-dot" />
-              </div>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: 14.5, color: "#1e293b" }}>SmartCampus Assistant</div>
-                <div style={{ fontSize: 11.5, color: "#64748b" }}>
-                  AI · FR / Tounsi / Arabizi · texte & audio <span className="sc-badge">{LANG_LABEL[language] ?? language}</span>
-                </div>
-              </div>
+        <div className={`sc-panel ${expanded ? "expanded" : ""}`} role="dialog" aria-label="Assistant SmartCampus AI">
+          <div className="sc-head">
+            <span className="avatar">
+              <Icon name="bot" size={22} />
+            </span>
+            <div className="who">
+              <strong>SmartCampus AI</strong>
+              <span title="Langue détectée">En ligne · {LANG_LABEL[language] ?? language}</span>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+            <div className="tools">
               <button
                 type="button"
-                className="sc-icon-btn"
+                className={`sc-icon-btn ${speak ? "on" : ""}`}
                 onClick={() => setSpeak((v) => !v)}
                 aria-label={speak ? "Désactiver la lecture audio" : "Activer la lecture audio"}
-                title={speak ? "Lecture audio activée" : "Lecture audio désactivée"}
+                title={speak ? "Lecture audio activée" : "Lire les réponses à voix haute"}
               >
-                {speak ? "🔊" : "🔈"}
+                <Icon name={speak ? "volume" : "volumeOff"} />
               </button>
               <button type="button" className="sc-icon-btn" onClick={resetConversation} aria-label="Nouvelle conversation" title="Nouvelle conversation">
-                ↺
+                <Icon name="refresh" />
               </button>
-              <button type="button" className="sc-icon-btn" onClick={() => setExpanded((e) => !e)} aria-label={expanded ? "Réduire" : "Agrandir"}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-                </svg>
+              <button type="button" className="sc-icon-btn hide-sm" onClick={() => setExpanded((e) => !e)} aria-label={expanded ? "Réduire" : "Agrandir"} title={expanded ? "Réduire" : "Agrandir"}>
+                <Icon name={expanded ? "shrink" : "expand"} />
               </button>
-              <button type="button" className="sc-icon-btn" onClick={() => setChatOpen(false)} aria-label="Fermer le chat">
-                ✕
+              <button type="button" className="sc-icon-btn" onClick={() => setChatOpen(false)} aria-label="Fermer le chat" title="Fermer">
+                <Icon name="close" />
               </button>
             </div>
           </div>
 
-          <div ref={scrollRef} className="sc-chat-body">
+          <div ref={scrollRef} className="sc-body">
             {messages.map((m) => (
-              <div key={m.id}>
-                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: m.sender === "user" ? "flex-end" : "flex-start", gap: 8 }}>
-                  {m.sender === "assistant" && <RobotMiniAvatar size={28} />}
-                  <div
-                    className={`sc-bubble ${m.sender}`}
-                    dir={m.language === "tn_arabic" || m.language === "ar" ? "auto" : undefined}
-                  >
-                    {m.audio && <span title="Message vocal">🎤 </span>}
+              <div key={m.id} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <div className={`sc-row ${m.sender}`}>
+                  {m.sender === "assistant" && <BotAvatar />}
+                  <div className="sc-bubble" dir={m.language === "tn_arabic" || m.language === "ar" ? "auto" : undefined}>
+                    {m.audio && (
+                      <span style={{ display: "inline-flex", verticalAlign: "-3px", marginRight: 6, opacity: 0.8 }} title="Message vocal">
+                        <Icon name="mic" size={15} />
+                      </span>
+                    )}
                     {m.text}
                   </div>
                 </div>
-                {m.cards && m.cards.length > 0 && (
-                  <div className="sc-cards">
-                    {m.cards.map((c) => (
+                {((m.cards && m.cards.length > 0) || (m.sources && m.sources.length > 0) || m.ui?.ticket_id ||
+                  (m.ui && ["prereg_done", "qcm", "login_required", "appointment"].includes(m.ui.type ?? ""))) && (
+                  <div className="sc-extra">
+                    {m.cards?.map((c) => (
                       <RecommendationCard
                         key={c.program_id}
                         card={c}
                         onPreregister={() => sendMessage((PREREG_PHRASE[language] ?? PREREG_PHRASE.fr)(c.title))}
                       />
                     ))}
-                  </div>
-                )}
-                {m.sources && m.sources.length > 0 && (
-                  <div className="sc-sources">
-                    Sources :
-                    {m.sources.map((s, i) =>
-                      s.url && s.url.startsWith("http") ? (
-                        <a key={i} href={s.url} target="_blank" rel="noreferrer" className="sc-source">
-                          {s.title}
-                        </a>
-                      ) : (
-                        <span key={i} className="sc-source">
-                          {s.title}
-                        </span>
-                      )
+                    {m.ui && ["prereg_done", "qcm", "login_required", "appointment"].includes(m.ui.type ?? "") && (
+                      <a className="sc-cta" href="#/espace">
+                        {ctaLabel(m.ui.type)} <Icon name="arrowRight" size={16} />
+                      </a>
+                    )}
+                    {m.ui?.ticket_id && (
+                      <span className="sc-ticket">
+                        Demande transmise à un conseiller (ticket n°{m.ui.ticket_id})
+                      </span>
+                    )}
+                    {m.sources && m.sources.length > 0 && (
+                      <div className="sc-sources">
+                        <span>Sources</span>
+                        {m.sources.map((src, i) =>
+                          src.url && src.url.startsWith("http") ? (
+                            <a key={i} href={src.url} target="_blank" rel="noreferrer" className="sc-source" title={src.title}>
+                              <Icon name="link" size={12} />
+                              <span>{src.title}</span>
+                            </a>
+                          ) : (
+                            <span key={i} className="sc-source" title={src.title}>
+                              <Icon name="book" size={12} />
+                              <span>{src.title}</span>
+                            </span>
+                          )
+                        )}
+                      </div>
                     )}
                   </div>
-                )}
-                {m.ui && (m.ui.type === "prereg_done" || m.ui.type === "qcm" || m.ui.type === "login_required" || m.ui.type === "appointment") && (
-                  <div style={{ paddingLeft: 36, marginTop: 6 }}>
-                    <a className="sc-cta" href="#/espace">
-                      {m.ui.type === "login_required" ? "Me connecter à mon espace candidat" : m.ui.type === "appointment" ? "Voir mon rendez-vous" : "Passer mon QCM dans l'espace candidat →"}
-                    </a>
-                  </div>
-                )}
-                {m.ui?.ticket_id && (
-                  <div style={{ paddingLeft: 36, marginTop: 4, fontSize: 11.5, color: "#64748b" }}>👤 Ticket conseiller n°{m.ui.ticket_id}</div>
                 )}
               </div>
             ))}
 
             {isTyping && (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#64748b", fontSize: 12.5 }}>
-                <RobotMiniAvatar size={28} />
-                <span>SmartCampus AI rédige...</span>
+              <div className="sc-row assistant">
+                <BotAvatar />
+                <div className="sc-typing" aria-label="L'assistant rédige">
+                  <i />
+                  <i />
+                  <i />
+                </div>
               </div>
             )}
             {error && <div className="sc-error">{error}</div>}
           </div>
 
           {suggestions.length > 0 && !isTyping && (
-            <div className="sc-suggestions">
-              {suggestions.map((s) => (
-                <button key={s} type="button" className="sc-chip" onClick={() => sendMessage(s)}>
-                  {s}
+            <div className="sc-suggest">
+              {suggestions.map((sug) => (
+                <button key={sug} type="button" className="sc-chip" onClick={() => sendMessage(sug)}>
+                  {sug}
                 </button>
               ))}
             </div>
           )}
 
-          <div style={{ padding: "10px 14px 12px", borderTop: "1px solid #f1f5f9", background: "#ffffff" }}>
+          <div className="sc-compose">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 sendMessage(input);
               }}
-              className="sc-input-bar"
+              className="sc-input"
             >
               <input
                 aria-label="Message pour SmartCampus AI"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder={recording ? "Enregistrement… cliquez sur ■ pour envoyer" : "Posez votre question (FR / Tounsi / Arabizi)..."}
+                placeholder={recording ? "Enregistrement… appuyez sur ■ pour envoyer" : "Écrivez en français, tounsi ou arabizi…"}
                 disabled={recording}
                 dir="auto"
               />
               <button
                 type="button"
-                className={`sc-round-btn ${recording ? "recording" : "secondary"}`}
+                className={`sc-round mic ${recording ? "rec" : ""}`}
                 onClick={toggleRecording}
                 aria-label={recording ? "Arrêter et envoyer le vocal" : "Envoyer un message vocal"}
-                title="Message vocal"
+                title={recording ? "Arrêter et envoyer" : "Message vocal"}
               >
-                {recording ? "■" : "🎤"}
+                <Icon name={recording ? "stop" : "mic"} />
               </button>
-              <button type="submit" className="sc-round-btn" aria-label="Envoyer" disabled={isTyping}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-                  <path d="M5 12h14M13 5l7 7-7 7" />
-                </svg>
+              <button type="submit" className="sc-round send" aria-label="Envoyer" disabled={isTyping || !input.trim()}>
+                <Icon name="send" />
               </button>
             </form>
-            <div style={{ textAlign: "center", fontSize: 11, color: "#94a3b8", marginTop: 6 }}>
-              Assistant IA : les décisions d'admission sont prises par la commission.
-            </div>
+            <div className="sc-disclaimer">Assistant IA : les décisions d'admission sont prises par la commission.</div>
           </div>
         </div>
       )}
 
       {!chatOpen && bubbleOpen && (
-        <div className="sc-proactive-bubble" role="status" aria-live="polite">
-          <button type="button" onClick={() => setBubbleOpen(false)} aria-label="Dismiss" className="sc-bubble-close">
-            ✕
+        <div className="sc-teaser" role="status" aria-live="polite">
+          <button type="button" onClick={() => setBubbleOpen(false)} aria-label="Fermer" className="close">
+            <Icon name="close" size={16} />
           </button>
-          <p style={{ margin: "0 0 6px", fontSize: 13.5, lineHeight: 1.45, color: "#334155" }}>
-            Envie de rejoindre l&apos;IIT ou l&apos;ISB ? Je peux vous orienter, en français, en tounsi ou en arabizi.
+          <p>
+            <strong>Aslema 👋</strong> Je vous aide à choisir votre formation à l'IIT ou l'ISB, en français, en tounsi ou en arabizi.
           </p>
-          <div>
-            <button type="button" className="sc-chip" onClick={() => sendMessage("Les parcours IIT / ISB")}>
-              Les parcours IIT / ISB
-            </button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button type="button" className="sc-chip" onClick={() => sendMessage("Trouver mon orientation")}>
               Trouver mon orientation
+            </button>
+            <button type="button" className="sc-chip ghost" onClick={() => sendMessage("Frais de scolarité")}>
+              Frais de scolarité
             </button>
           </div>
         </div>
@@ -470,14 +506,14 @@ export function SmartCampusWidget() {
       {!chatOpen && (
         <button
           type="button"
-          className="sc-mascot-trigger"
-          aria-label="Open the virtual assistant"
+          className="sc-launcher"
+          aria-label="Ouvrir l'assistant SmartCampus AI"
           onClick={() => {
             setChatOpen(true);
             setBubbleOpen(false);
           }}
         >
-          <DotLottieReact src="/iit-twin/sp-robot.lottie" loop autoplay style={{ width: "100%", height: "100%" }} />
+          <Icon name="chat" size={28} />
         </button>
       )}
     </div>
