@@ -10,6 +10,11 @@ class ProgramCreate(BaseModel):
     duration_years: int = Field(ge=1, le=6)
     description: str = ""
     admission_requirements: str = ""
+    career_outcomes: str = ""
+    tags_json: list[str] = []
+    entry_levels_json: list[str] = []
+    pedagogy: str = "equilibre"
+    source_url: str = ""
     is_published: bool = True
 
 
@@ -19,6 +24,10 @@ class ProgramUpdate(BaseModel):
     duration_years: int | None = Field(default=None, ge=1, le=6)
     description: str | None = None
     admission_requirements: str | None = None
+    career_outcomes: str | None = None
+    tags_json: list[str] | None = None
+    entry_levels_json: list[str] | None = None
+    pedagogy: str | None = None
     is_published: bool | None = None
 
 
@@ -33,6 +42,11 @@ class ProgramOut(BaseModel):
     duration_years: int
     description: str
     admission_requirements: str
+    career_outcomes: str = ""
+    tags_json: list[str] = []
+    entry_levels_json: list[str] = []
+    pedagogy: str = "equilibre"
+    source_url: str = ""
     is_published: bool
 
 

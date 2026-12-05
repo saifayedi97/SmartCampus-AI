@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, func
+from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -28,6 +28,13 @@ class Program(Base):
     duration_years: Mapped[int] = mapped_column(Integer, nullable=False)
     description: Mapped[str] = mapped_column(Text, default="", nullable=False)
     admission_requirements: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    career_outcomes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    # Orientation metadata: domains/skills tags (e.g. ["informatique", "ia"]) and accepted entry levels
+    # (e.g. ["BAC_MATH", "BAC_INFO", "LICENCE"]) used by the orientation scorer.
+    tags_json: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    entry_levels_json: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    pedagogy: Mapped[str] = mapped_column(String(40), default="equilibre", nullable=False)
+    source_url: Mapped[str] = mapped_column(String(300), default="", nullable=False)
     is_published: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

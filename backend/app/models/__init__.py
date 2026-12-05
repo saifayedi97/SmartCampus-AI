@@ -2,13 +2,17 @@ from app.models.catalog import Course, Institution, Program, Specialty, TuitionF
 from app.models.documents import Document, DocumentChunk, DocumentSyncJob
 from app.models.users import (
     Appointment,
+    AgentTrace,
     AppointmentSlot,
     CandidateProfile,
     Conversation,
     EquivalenceRequest,
+    HumanTask,
     Interview,
     Message,
+    Notification,
     PreRegistration,
+    Recommendation,
     User,
     VisitorSession,
 )
@@ -29,6 +33,10 @@ __all__ = [
     "AppointmentSlot",
     "Appointment",
     "Interview",
+    "Recommendation",
+    "Notification",
+    "HumanTask",
+    "AgentTrace",
     "Document",
     "DocumentChunk",
     "DocumentSyncJob",
