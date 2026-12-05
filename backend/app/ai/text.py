@@ -64,11 +64,11 @@ LEXICON: dict[str, list[str]] = {
     ],
     "data": ["data", "donnees", "big", "statistique*", "datascience", "analyse_donnees", "بيانات", "البيانات", "داتا"],
     "reseaux": ["reseau*", "network*", "cyber*", "securite", "hacking", "hacker", "cloud", "telecom*", "شبكات", "الشبكات", "سيبر*", "امن"],
-    "electronique": ["electronique", "electrique", "embarque*", "iot", "arduino", "capteur*", "الكترونيك", "الالكترونيك", "كهرباء"],
+    "electronique": ["electronique", "electrique", "electricite", "كهرباء", "الكهرباء", "embarque*", "iot", "arduino", "capteur*", "الكترونيك", "الالكترونيك", "كهرباء"],
     "robotique": ["robot*", "mecatronique", "automatisme*", "automatique", "روبوت*", "ميكاترونيك"],
-    "energie": ["energie*", "renouvelable*", "solaire", "photovoltaique", "طاقة", "الطاقة", "طاقات"],
+    "energie": ["energie*", "renouvelable*", "solaire", "شمسية", "الشمسية", "photovoltaique", "طاقة", "الطاقة", "طاقات"],
     "mecanique": ["mecanique", "mecanik", "moteur*", "auto", "voiture*", "cao", "ميكانيك", "الميكانيك", "ميكانيكا"],
-    "civil": ["civil", "construction", "batiment*", "btp", "chantier*", "beton", "بناء", "البناء", "سيفيل"],
+    "civil": ["civil", "civile", "مدنية", "المدنية", "construction", "batiment*", "btp", "chantier*", "beton", "بناء", "البناء", "سيفيل"],
     "industriel": ["industriel*", "industrie", "logistique", "production", "qualite", "supply", "صناعي", "صناعة"],
     "chimie": ["chimie", "chimique", "procedes", "procede", "chemistry", "كيمياء", "الكيمياء"],
     "architecture": ["architecture", "architecte", "design", "dessin", "معمار", "هندسة_معمارية", "ارشيتكت"],
@@ -99,9 +99,13 @@ LEXICON: dict[str, list[str]] = {
     "anglais": ["anglais", "english", "انجليزي", "انقليزية"],
     # --- intents ---
     "prix": [
-        "prix", "tarif*", "frais", "cout*", "coute", "combien", "budget", "cher", "payer", "paiement", "flous", "9adech", "qadech",
-        "kadech", "9addech", "price", "fees", "سوم", "السوم", "قداش", "فلوس", "الفلوس", "معاليم", "المعاليم", "دفع", "ثمن", "bourse*", "منحة",
+        "prix", "tarif*", "frais", "cout*", "coute", "budget", "cher", "payer", "paiement", "flous", "9adech", "qadech",
+        "kadech", "9addech", "price", "fees", "سوم", "السوم", "قداش", "فلوس", "الفلوس", "معاليم", "المعاليم", "دفع", "ثمن", "تكاليف", "تكلفة", "رسوم", "الرسوم", "fees", "tuition", "cost",
     ],
+    "bourse": ["bourse*", "منحة", "منح", "scholarship*", "reduction"],
+    "formations": ["formations", "programmes", "parcours", "filieres", "specialites", "التكوينات", "الشعب", "الاختصاصات", "programs", "courses", "majors"],
+    "question": ["chnowa", "chnoua", "chniya", "chnia", "quelles", "quels", "quelle", "quel", "what", "which", "شنية", "شنوة", "ماهي", "ماذا", "wach", "fama", "famma"],
+    "savoir": ["na3ref", "n3ref", "nefhem", "nfhem", "savoir", "connaitre", "know", "نعرف", "نفهم", "comprendre", "info*"],
     "admission": [
         "admission", "condition*", "prerequis", "acces", "admis", "dossier", "criteres", "chrout", "chorout", "شروط", "الشروط",
         "قبول", "القبول", "requirements",
@@ -154,7 +158,7 @@ FR_MARKERS = {
     "quoi", "avec", "dans", "sur", "pas", "plus", "faire", "aime", "entre", "mais", "aussi", "c'est", "il", "elle", "qui",
 }
 EN_MARKERS = {"i", "the", "is", "what", "which", "how", "much", "want", "would", "like", "my", "and", "you", "can", "do", "are", "about"}
-MSA_MARKERS = {"ماذا", "هل", "هي", "ماهي", "الى", "إلى", "عن", "أن", "لكن", "جدا", "أيضا", "ايضا", "الدراسة", "التي", "الذي", "أريد", "اريد", "كيف", "لماذا", "هذا", "هذه", "يمكن", "ليس", "لدي", "أود", "اود"}
+MSA_MARKERS = {"كم", "تبلغ", "تكاليف", "الدراسة", "ماذا", "هل", "هي", "ماهي", "الى", "إلى", "عن", "أن", "لكن", "جدا", "أيضا", "ايضا", "الدراسة", "التي", "الذي", "أريد", "اريد", "كيف", "لماذا", "هذا", "هذه", "يمكن", "ليس", "لدي", "أود", "اود"}
 
 _EXACT: dict[str, set[str]] = {}
 _PREFIX: list[tuple[str, str]] = []
@@ -200,6 +204,15 @@ _MULTIWORD = {
     "باك تقنية": "section_technique",
     "باك اقتصاد": "section_eco",
     "rendez vous": "rdv",
+    "combien d'annees": "duree",
+    "combien de temps": "duree",
+    "combien d'ans": "duree",
+    "combien coute": "prix",
+    "parler a un conseiller": "humain",
+    "parler avec un conseiller": "humain",
+    "parler a un responsable": "humain",
+    "genie informatique": "ingenieur",
+    "vie etudiante": "vie_etudiante",
     "un humain": "humain",
     "une personne": "humain",
     "conseiller humain": "humain",
@@ -239,6 +252,13 @@ def concepts(text: str) -> list[str]:
             split_tokens.extend(p for p in tok.split("'") if len(p) > 1)
     for tok in split_tokens:
         hit = _EXACT.get(tok)
+        if not hit and _ARABIC_RE.search(tok):
+            # Arabic clitics: "و" (and), "ال" (the), "بال/وال/فال/لل" prefixes.
+            for prefix in ("وال", "بال", "فال", "لل", "و", "ب", "ف", "ل", "ال"):
+                if tok.startswith(prefix) and len(tok) - len(prefix) >= 3:
+                    hit = _EXACT.get(tok[len(prefix):]) or _EXACT.get("ال" + tok[len(prefix):])
+                    if hit:
+                        break
         if hit:
             found.extend(sorted(hit))
             continue
@@ -272,6 +292,8 @@ def expand_query(text: str) -> str:
         "ingenieur": "cycle ingénieur filière",
         "master": "mastère",
         "prix": "frais tarif scolarité inscription",
+        "bourse": "bourses d'études réduction",
+        "vie_etudiante": "vie étudiante clubs activités",
         "admission": "pré-requis admission conditions",
         "inscription": "préinscription inscription procédure",
         "debouches": "débouchés métiers compétences",

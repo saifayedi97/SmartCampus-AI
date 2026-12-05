@@ -95,10 +95,14 @@ def detect_intent(text: str, found: list[str]) -> str:
     norm = basic_normalize(text)
     c = set(found)
     word_count = len(tokens(text))
+    is_question = "?" in text or "؟" in text or "question" in c
+    specific = c & set(INTEREST_CONCEPTS + CYCLE_CONCEPTS + ("isb",))
 
     if "humain" in c:
         return "human"
-    if "inscription" in c and not ({"prix", "admission"} & c and "?" in text):
+    if "merci" in c and word_count <= 6 and not is_question:
+        return "thanks"
+    if "inscription" in c and not ({"prix", "admission"} & c):
         return "preregister"
     if "rdv" in c:
         return "appointment"
@@ -106,9 +110,13 @@ def detect_intent(text: str, found: list[str]) -> str:
         return "qcm"
     if "comparer" in c and (len(c & set(CYCLE_CONCEPTS + INTEREST_CONCEPTS + ("isb",))) >= 1):
         return "compare"
-    if ("aimer" in c or "bac" in c or "etudiant" in c) and c & set(INTEREST_CONCEPTS) and "?" not in text and "prix" not in c:
+    if ("aimer" in c or "bac" in c or "etudiant" in c) and c & set(INTEREST_CONCEPTS) and not is_question and not c & {"prix", "savoir", "debouches"}:
         return "profile_info"
-    if "prix" in c:
+    if "formations" in c and (is_question or "salut" in c) and not specific - {"isb", "iit"}:
+        return "ask_programs"
+    if "duree" in c and is_question:
+        return "ask_program_info"
+    if "prix" in c or "bourse" in c:
         return "ask_fees"
     if "admission" in c:
         return "ask_admission"
@@ -123,9 +131,9 @@ def detect_intent(text: str, found: list[str]) -> str:
     profile_like = c & set(INTEREST_CONCEPTS + ("bac", "etudiant", "aimer", "pratique", "theorique", "court", "progressive"))
     has_profile_fact = bool(profile_like) and (
         "aimer" in c or "bac" in c or "etudiant" in c or re.search(r"\b\d{1,2}([.,]\d+)?\s*(/\s*20)?\b", norm)
-        or word_count >= 4
+        or (word_count >= 4 and not is_question)
     )
-    if c & set(CYCLE_CONCEPTS + ("isb", "iit")) and ("?" in text or word_count <= 6) and not has_profile_fact:
+    if c & set(CYCLE_CONCEPTS + ("isb", "iit")) and (is_question or word_count <= 6) and not has_profile_fact:
         return "ask_program_info"
     if has_profile_fact:
         return "profile_info"
@@ -147,7 +155,7 @@ def detect_intent(text: str, found: list[str]) -> str:
 # ---------------------------------------------------------------------------
 # Profile slot extraction
 # ---------------------------------------------------------------------------
-_GRADE_RE = re.compile(r"(?:moyenne|moy|average|m3adel|ma3del|mo3adel|معدل|note|عندي|3andi|j'ai|avec)\s*(?:de\s*)?(\d{1,2}(?:[.,]\d{1,2})?)", re.I)
+_GRADE_RE = re.compile(r"(?:moyenne|moy|average|m3adel|ma3del|mo3adel|معدل|المعدل|note|عندي|3andi|j'ai|avec)\s*(?:de\s*)?(?:[^\d\s]+\s+){0,2}?(\d{1,2}(?:[.,]\d{1,2})?)", re.I)
 _GRADE_20_RE = re.compile(r"\b(\d{1,2}(?:[.,]\d{1,2})?)\s*/\s*20\b")
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _PHONE_RE = re.compile(r"(?:\+?216\s?)?\b[2-9]\d(?:[\s.-]?\d{3}){2}\b")
@@ -184,6 +192,8 @@ def extract_slots(text: str, found: list[str]) -> dict:
             slots["level"] = "BAC_OBTAINED"
         else:
             slots["level"] = "BAC"
+    elif re.search(r"\b(l[123]|licence [123]|master [12]|m[12])\b", norm):
+        slots["level"] = "MASTER" if re.search(r"\b(m[12]|master [12])\b", norm) else "LICENCE"
     elif re.search(r"\b(lyceen|lyceenne|terminale|4eme annee|4 eme|rabe3a|الرابعة ثانوي)\b", norm):
         slots["level"] = "BAC"
 

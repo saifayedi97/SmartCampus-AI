@@ -144,10 +144,13 @@ export function IitReplica({ programs, tuitions, onSwitchToDashboard }: IitRepli
       )}
 
       {/* Subtle SmartCampus Controls (bottom-right) */}
-      <div style={{ position: "fixed", right: 18, bottom: 18, zIndex: 99998, display: "flex", gap: 8 }}>
+      <div style={{ position: "fixed", left: 18, bottom: 18, zIndex: 99998, display: "flex", gap: 8 }}>
         <button type="button" className="sc-admin-pill" style={{ position: "static" }} onClick={onSwitchToDashboard}>
-          Dashboard Responsable
+          Espace staff
         </button>
+        <a className="sc-admin-pill" style={{ position: "static", textDecoration: "none" }} href="#/espace">
+          Espace candidat
+        </a>
         <button
           type="button"
           className="sc-admin-pill"

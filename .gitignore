@@ -17,3 +17,7 @@ frontend/dist/
 Thumbs.db
 .vscode/
 .agents/*
+# Fine-tuning artefacts (reproducible)
+backend/finetune/data/
+backend/finetune/out/
+*.gguf

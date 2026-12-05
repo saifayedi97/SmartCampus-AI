@@ -259,12 +259,18 @@ def ingest_all(db: Session) -> dict:
 # ---------------------------------------------------------------------------
 # Retrieval
 # ---------------------------------------------------------------------------
-def _lexical_overlap(query: str, content: str) -> float:
-    q = {t for t in tokens(expand_query(query)) if len(t) > 2}
-    if not q:
-        return 0.0
+def _lexical_overlap(query: str, content: str, title: str) -> float:
+    """Lexical signal: original query words weigh more than concept expansions; title matches get a bonus."""
+    original = {t for t in tokens(query) if len(t) > 2}
+    expanded = {t for t in tokens(expand_query(query)) if len(t) > 2} - original
     c = set(tokens(content[:1500]))
-    return len(q & c) / len(q)
+    title_tokens = {t for t in tokens(title) if len(t) > 3}
+    score = 0.0
+    if original:
+        score += 0.7 * len(original & c) / len(original) + 0.4 * len(original & title_tokens) / len(original)
+    if expanded:
+        score += 0.3 * len(expanded & c) / len(expanded)
+    return score
 
 
 def search(
@@ -285,7 +291,7 @@ def search(
         base = base.where((Document.institution_code == institution_code) | (Document.institution_code.is_(None)))
 
     if db.bind is not None and db.bind.dialect.name == "postgresql":
-        rows = db.execute(base.order_by(DocumentChunk.embedding.cosine_distance(qvec)).limit(k * 6)).all()
+        rows = db.execute(base.order_by(DocumentChunk.embedding.cosine_distance(qvec)).limit(max(k * 10, 40))).all()
         scored = [(row[0], row[1], 1 - _cos_distance(row[0].embedding, qvec)) for row in rows]
     else:
         rows = db.execute(base).all()
@@ -294,7 +300,7 @@ def search(
     query_concepts = set(concepts(query))
     results: list[RetrievedChunk] = []
     for chunk, doc, sim in scored:
-        score = 0.75 * sim + 0.35 * _lexical_overlap(query, chunk.content)
+        score = 0.75 * sim + 0.35 * _lexical_overlap(query, chunk.content, doc.title)
         if program_ids and doc.program_id in program_ids:
             score += 0.25
         if doc.category == "catalogue" and query_concepts & {"prix", "admission", "duree"}:

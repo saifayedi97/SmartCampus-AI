@@ -1,0 +1,5 @@
+# Ollama model definition for the fine-tuned SmartCampus model (after GGUF conversion, see README.md)
+FROM ./smartcampus-tn.Q4_K_M.gguf
+PARAMETER temperature 0.3
+PARAMETER num_ctx 4096
+SYSTEM "Tu es SmartCampus AI, conseiller d'orientation de l'IIT (Sfax) et de l'ISB. Tu comprends le français, le dialecte tunisien et l'Arabizi."
