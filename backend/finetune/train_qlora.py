@@ -9,7 +9,7 @@ Choices
   * 4-bit NF4 base + LoRA r=16 on every attention/MLP projection (QLoRA).
   * The loss is computed on the assistant answer only (prompt/completion format), not on the
     long system prompt that is identical in every NLU example.
-  * bf16 when the GPU supports it (Ampere+), fp16 otherwise (T4, GTX 16xx).
+  * bf16 on GPUs with native support (Ampere+), fp16 otherwise (T4, GTX 16xx: bf16 would only be emulated).
 """
 
 import argparse
@@ -54,12 +54,15 @@ def main() -> None:
     grad_accum = args.grad_accum or preset["grad_accum"]
 
     cuda = torch.cuda.is_available()
-    bf16 = cuda and torch.cuda.is_bf16_supported()
+    # Native bf16 needs compute capability >= 8 (Ampere+). Recent PyTorch reports True on a T4 / GTX 16xx
+    # (sm_75) because bf16 is *emulated* there, which is very slow: use fp16 on those cards.
+    bf16 = cuda and torch.cuda.get_device_capability(0)[0] >= 8
     fp16 = cuda and not bf16
     dtype = torch.bfloat16 if bf16 else (torch.float16 if fp16 else torch.float32)
     if cuda:
         props = torch.cuda.get_device_properties(0)
-        print(f"GPU: {props.name}, {props.total_memory / 2**30:.1f} GiB, precision={'bf16' if bf16 else 'fp16'}")
+        print(f"GPU: {props.name} (sm_{props.major}{props.minor}), {props.total_memory / 2**30:.1f} GiB, "
+              f"precision={'bf16' if bf16 else 'fp16'}")
     else:
         print("No GPU found: CPU run (only useful for smoke tests).")
 
