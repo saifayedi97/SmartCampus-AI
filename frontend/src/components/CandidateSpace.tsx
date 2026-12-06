@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, AuthUser, apiRequest, auth, fmtDate, json, login, refreshMe, register } from "../services/api";
 import { AuthLayout, CYCLE_LABEL, Icon, Logo, Program, StatusBadge, initials, openChat } from "./ui";
+import { SmartCampusWidget } from "./SmartCampusWidget";
 
 interface PreReg {
   id: number;
@@ -142,7 +143,9 @@ function AuthForms({ onDone }: { onDone: (u: AuthUser) => void }) {
         </button>
       </div>
       <div className="demo-hint">
-        Compte de démonstration : <b>candidat.demo@smartcampus.tn</b> / <b>Demo123!</b>
+        Démo candidat : <b>candidat.demo@smartcampus.tn</b> / <b>Demo123!</b>
+        <br />
+        Démo staff : <b>admin@smartcampus.tn</b> / <b>Admin123!</b>
       </div>
     </AuthLayout>
   );
@@ -305,12 +308,12 @@ export function CandidateSpace() {
   }, [user]);
 
   useEffect(() => {
-    if (auth.token()) {
+    if (auth.token() && user?.role === "CANDIDATE") {
       refreshMe().then((u) => u && setUser(u));
       load();
       apiRequest<Program[]>("/catalog/programs").then(setPrograms).catch(() => setPrograms([]));
     }
-  }, [user?.id, load]);
+  }, [user?.id, user?.role, load]);
 
   const createPrereg = async () => {
     try {
@@ -321,7 +324,28 @@ export function CandidateSpace() {
     }
   };
 
-  if (!user || !auth.token()) return <AuthForms onDone={setUser} />;
+  const handleAuth = (u: AuthUser) => {
+    if (u.role !== "CANDIDATE") {
+      window.location.hash = "#/staff";
+      return;
+    }
+    setUser(u);
+    if (window.location.hash.startsWith("#/login") || window.location.pathname === "/login") {
+      window.history.replaceState(null, "", "/#/espace");
+      window.location.hash = "#/espace";
+    }
+  };
+
+  useEffect(() => {
+    if (user && auth.token() && user.role !== "CANDIDATE") {
+      window.location.hash = "#/staff";
+    } else if ((!user || !auth.token()) && window.location.hash.startsWith("#/espace")) {
+      window.location.hash = "#/login";
+    }
+  }, [user]);
+
+  if (!user || !auth.token()) return <AuthForms onDone={handleAuth} />;
+  if (user.role !== "CANDIDATE") return null;
 
   const firstName = user.full_name.split(" ")[0];
   return (
@@ -344,6 +368,7 @@ export function CandidateSpace() {
                 auth.clear();
                 setUser(null);
                 setDossier(null);
+                window.location.hash = "#/login";
               }}
             >
               <Icon name="logout" size={16} /> Déconnexion
@@ -492,6 +517,7 @@ export function CandidateSpace() {
           ))}
         </section>
       </main>
+      <SmartCampusWidget teaser={false} />
     </div>
   );
 }

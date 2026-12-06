@@ -10,8 +10,8 @@ type Route = "visitor" | "candidate" | "staff";
 
 function routeFromHash(): Route {
   const hash = window.location.hash;
-  if (hash.startsWith("#/espace")) return "candidate";
   if (hash.startsWith("#/staff")) return "staff";
+  if (hash.startsWith("#/espace") || hash.startsWith("#/login") || window.location.pathname === "/login") return "candidate";
   return "visitor";
 }
 
@@ -38,17 +38,11 @@ export default function App() {
   }, []);
 
   if (route === "staff") return <StaffDashboard />;
-  if (route === "candidate")
-    return (
-      <>
-        <CandidateSpace />
-        <SmartCampusWidget teaser={false} />
-      </>
-    );
+  if (route === "candidate") return <CandidateSpace />;
 
   return (
     <>
-      <IitReplica programs={programs} tuitions={tuitions} onSwitchToDashboard={() => (window.location.hash = "#/staff")} />
+      <IitReplica programs={programs} tuitions={tuitions} />
       <SmartCampusWidget />
     </>
   );

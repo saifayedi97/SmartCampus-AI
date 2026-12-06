@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import { ApiError, apiForm, apiRequest, auth, json } from "../services/api";
 import { Icon, OPEN_CHAT_EVENT } from "./ui";
 
@@ -76,7 +77,7 @@ const PREREG_PHRASE: Record<string, (title: string) => string> = {
 function BotAvatar() {
   return (
     <span className="avatar sm" aria-hidden="true">
-      <Icon name="chat" size={14} />
+      <DotLottieReact src="/iit-twin/sp-robot.lottie" loop autoplay style={{ width: "100%", height: "100%" }} />
     </span>
   );
 }
@@ -344,8 +345,8 @@ export function SmartCampusWidget({ teaser = true }: { teaser?: boolean }) {
       {chatOpen && (
         <div className={`sc-panel ${expanded ? "expanded" : ""}`} role="dialog" aria-label="Assistant SmartCampus AI">
           <div className="sc-head">
-            <span className="avatar">
-              <Icon name="chat" size={19} />
+            <span className="avatar" aria-hidden="true">
+              <DotLottieReact src="/iit-twin/sp-robot.lottie" loop autoplay style={{ width: "100%", height: "100%" }} />
             </span>
             <div className="who">
               <strong>Assistant SmartCampus</strong>
@@ -398,7 +399,7 @@ export function SmartCampusWidget({ teaser = true }: { teaser?: boolean }) {
                       />
                     ))}
                     {m.ui && ["prereg_done", "qcm", "login_required", "appointment"].includes(m.ui.type ?? "") && (
-                      <a className="sc-cta" href="#/espace">
+                      <a className="sc-cta" href={m.ui.type === "login_required" ? "#/login" : "#/espace"}>
                         {ctaLabel(m.ui.type)} <Icon name="arrowRight" size={16} />
                       </a>
                     )}
@@ -509,17 +510,14 @@ export function SmartCampusWidget({ teaser = true }: { teaser?: boolean }) {
       {!chatOpen && (
         <button
           type="button"
-          className="sc-launcher"
+          className="sc-mascot-trigger"
           aria-label="Ouvrir l'assistant SmartCampus"
           onClick={() => {
             setChatOpen(true);
             setBubbleOpen(false);
           }}
         >
-          <span className="mark">
-            <Icon name="chat" size={20} />
-          </span>
-          <span className="txt">Poser une question</span>
+          <DotLottieReact src="/iit-twin/sp-robot.lottie" loop autoplay style={{ width: "100%", height: "100%" }} />
         </button>
       )}
     </div>
