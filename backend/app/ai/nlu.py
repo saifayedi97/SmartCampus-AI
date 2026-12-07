@@ -206,6 +206,8 @@ def extract_grades(text: str) -> tuple[dict[str, float], list[tuple[int, int]]]:
     return grades, spans
 
 
+# "nheb nsajel fi licence X" names the programme to enrol in, not the candidate's current level.
+_ENROL_WORDS = re.compile(r"sajel|tsajel|inscri|candidat|postul|تسجيل|نسجل|نتسجل|register|apply")
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _PHONE_RE = re.compile(r"(?:\+?216\s?)?\b[2-9]\d(?:[\s.-]?\d{3}){2}\b")
 _NEGATION_WINDOW = ("pas", "mouch", "mich", "موش", "ma", "ne", "n'", "not", "don't", "ما", "nekreh", "nkrah", "deteste")
@@ -232,7 +234,7 @@ def extract_slots(text: str, found: list[str]) -> dict:
     # Education level
     if "master" in c and re.search(r"(j'ai|3andi|عندي|titulaire|diplome)", norm):
         slots["level"] = "MASTER"
-    elif "licence" in c and re.search(r"(j'ai (une |ma )?licence|3andi licence|عندي ليسانس|titulaire|diplome|en licence|fi licence|nakra licence|nekra licence|etudiant en licence|l3|l2|licence en cours)", norm):
+    elif "licence" in c and not _ENROL_WORDS.search(norm) and re.search(r"(j'ai (une |ma )?licence|3andi licence|عندي ليسانس|titulaire|diplome|en licence|fi licence|nakra licence|nekra licence|etudiant en licence|l3|l2|licence en cours)", norm):
         slots["level"] = "LICENCE"
     elif "prepa" in c and re.search(r"(je suis en prepa|en prepa|fi prepa|nakra prepa|nekra prepa|fini (la )?prepa|ma prepa)", norm):
         slots["level"] = "PREPA"

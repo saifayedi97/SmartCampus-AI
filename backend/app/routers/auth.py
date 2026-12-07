@@ -5,7 +5,14 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.errors import AppError
-from app.core.security import create_access_token, get_current_user, hash_password, verify_password
+from app.core.security import (
+    create_access_token,
+    get_current_user,
+    hash_password,
+    token_claims,
+    user_from_login_link,
+    verify_password,
+)
 from app.models.users import User
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -68,14 +75,28 @@ def me(user: User = Depends(get_current_user)) -> UserOut:
     return user_out(user)
 
 
+class LinkIn(BaseModel):
+    token: str
+
+
+@router.post("/link", response_model=TokenOut)
+def login_with_link(payload: LinkIn, db: Session = Depends(get_db)) -> TokenOut:
+    """Exchange a login link (chat button / confirmation e-mail) for a session."""
+    user = user_from_login_link(payload.token, db)
+    return TokenOut(access_token=create_access_token(user, via="link"), user=user_out(user))
+
+
 class PasswordIn(BaseModel):
-    current_password: str
+    current_password: str | None = None
     new_password: str = Field(min_length=8, max_length=128)
 
 
 @router.post("/password", status_code=status.HTTP_204_NO_CONTENT)
-def change_password(payload: PasswordIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> None:
-    if not verify_password(payload.current_password, user.password_hash):
+def change_password(
+    payload: PasswordIn, user: User = Depends(get_current_user), claims: dict = Depends(token_claims), db: Session = Depends(get_db)
+) -> None:
+    # Signed in from a login link: the candidate never saw the temporary password and may choose one directly.
+    if claims.get("via") != "link" and not (payload.current_password and verify_password(payload.current_password, user.password_hash)):
         raise AppError(400, "INVALID_PASSWORD", "Mot de passe actuel incorrect.")
     user.password_hash = hash_password(payload.new_password)
     db.commit()

@@ -41,7 +41,7 @@ from app.ai.rag import search
 from app.ai.responses import FACT_LABELS, SUBJECT_LABELS, lang_key, suggestions, t
 from app.core.config import settings
 from app.core.errors import AppError
-from app.core.security import create_access_token
+from app.core.security import create_access_token, create_login_link
 from app.models.catalog import Institution, Program
 from app.models.users import Conversation, Interview, PreRegistration, Recommendation, User, VisitorSession
 from app.services.workflow import (
@@ -544,10 +544,15 @@ def prereg(state: AgentState, config: RunnableConfig) -> AgentState:
         memory["pending"] = None
         memory["offer"] = None
         memory["pre_registration_id"] = pr.id
-        ui = {"type": "prereg_done", "pre_registration_id": pr.id, "qcm_id": qcm.id, "auth_token": create_access_token(user)}
+        ui = {
+            "type": "prereg_done", "pre_registration_id": pr.id, "qcm_id": qcm.id,
+            "auth_token": create_access_token(user, via="link" if temp_password else None),
+            "login_url": create_login_link(user), "account_created": bool(temp_password), "email": user.email,
+        }
         return {
             "draft": [
                 t("prereg_done", lang, id=pr.id, program=program.title, email=user.email),
+                *([t("account_created", lang, email=user.email)] if temp_password else []),
                 t("qcm_ready", lang, program=program.title, n=len(qcm.questions_json)),
             ],
             "path": path, "ui": ui, "user_id": user.id,

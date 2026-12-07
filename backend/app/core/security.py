@@ -38,13 +38,49 @@ def verify_password(raw: str, stored: str) -> bool:
     return hmac.compare_digest(hashlib.sha256(raw.encode()).hexdigest(), stored)
 
 
-def create_access_token(user: User) -> str:
+def create_access_token(user: User, via: str | None = None) -> str:
     payload = {
         "sub": str(user.id),
         "role": user.role,
         "exp": datetime.now(UTC) + timedelta(minutes=settings.access_token_expire_minutes),
     }
+    if via:
+        payload["via"] = via  # "link": signed in from a login link (may set a password without the old one)
     return jwt.encode(payload, settings.secret_key, algorithm="HS256")
+
+
+LOGIN_LINK_DAYS = 7
+
+
+def create_login_link(user: User) -> str:
+    """URL that signs the candidate in on any device (chat button and confirmation e-mail)."""
+    token = jwt.encode(
+        {"sub": str(user.id), "purpose": "login_link", "exp": datetime.now(UTC) + timedelta(days=LOGIN_LINK_DAYS)},
+        settings.secret_key, algorithm="HS256",
+    )
+    return f"{settings.public_url.rstrip('/')}/#/espace?cle={token}"
+
+
+def user_from_login_link(token: str, db: Session) -> User:
+    try:
+        payload = jwt.decode(token, settings.secret_key, algorithms=["HS256"])
+    except jwt.PyJWTError as exc:
+        raise AppError(status.HTTP_401_UNAUTHORIZED, "INVALID_LINK", "Lien de connexion expiré ou invalide : connectez-vous avec votre e-mail.") from exc
+    if payload.get("purpose") != "login_link":
+        raise AppError(status.HTTP_401_UNAUTHORIZED, "INVALID_LINK", "Lien de connexion invalide.")
+    user = db.get(User, int(payload["sub"]))
+    if not user or not user.is_active or user.role != "CANDIDATE":
+        raise AppError(status.HTTP_401_UNAUTHORIZED, "INVALID_LINK", "Lien de connexion invalide.")
+    return user
+
+
+def token_claims(creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -> dict:
+    if creds is None:
+        return {}
+    try:
+        return jwt.decode(creds.credentials, settings.secret_key, algorithms=["HS256"])
+    except jwt.PyJWTError:
+        return {}
 
 
 def _user_from_token(token: str, db: Session) -> User:
@@ -52,6 +88,8 @@ def _user_from_token(token: str, db: Session) -> User:
         payload = jwt.decode(token, settings.secret_key, algorithms=["HS256"])
     except jwt.PyJWTError as exc:
         raise AppError(status.HTTP_401_UNAUTHORIZED, "INVALID_TOKEN", "Session expirée ou invalide.") from exc
+    if payload.get("purpose"):  # a login link is not an API session token
+        raise AppError(status.HTTP_401_UNAUTHORIZED, "INVALID_TOKEN", "Session expirée ou invalide.")
     user = db.get(User, int(payload["sub"]))
     if not user or not user.is_active:
         raise AppError(status.HTTP_401_UNAUTHORIZED, "INVALID_TOKEN", "Utilisateur inactif ou introuvable.")

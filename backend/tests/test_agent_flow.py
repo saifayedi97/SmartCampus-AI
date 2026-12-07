@@ -145,3 +145,31 @@ def test_no_recommendation_before_grades_and_follow_up_questions(client):
     r = chat.say("9adeh el frais mta3 el licence big data ?")
     r = chat.say("w el prepa ?")                                     # follow-up keeps the topic (fees)
     assert r["intent"] == "ask_fees" and "Préparatoire" in r["reply"] and "DT" in r["reply"]
+
+
+def test_prereg_in_chat_creates_account_with_login_link(client):
+    chat = Chat(client)
+    for msg in ("nheb nsajel fi licence genie logiciel", "Sami Ben Salah", "sami.link@example.com", "22 333 444"):
+        r = chat.say(msg)
+    assert r["profile"].get("level") != "LICENCE"                  # "nsajel fi licence" is not the candidate's level
+    r = chat.say("ey")
+    assert r["ui"]["type"] == "prereg_done" and r["ui"]["account_created"]
+    assert "sami.link@example.com" in r["reply"]
+    link = r["ui"]["login_url"]
+    assert "#/espace?cle=" in link
+
+    # The link signs in on any device, and lets the candidate choose a password without the temporary one.
+    token = link.split("cle=", 1)[1]
+    s = client.post("/api/v1/auth/link", json={"token": token})
+    assert s.status_code == 200, s.text
+    headers = {"Authorization": f"Bearer {s.json()['access_token']}"}
+    assert client.get("/api/v1/me/dossier", headers=headers).status_code == 200
+    assert client.post("/api/v1/auth/password", json={"new_password": "MonMotDePasse1"}, headers=headers).status_code == 204
+    assert client.post("/api/v1/auth/login", json={"email": "sami.link@example.com", "password": "MonMotDePasse1"}).status_code == 200
+
+    # A login link is not a session token, and a normal session must give the current password.
+    assert client.get("/api/v1/me/dossier", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+    normal = client.post("/api/v1/auth/login", json={"email": "sami.link@example.com", "password": "MonMotDePasse1"}).json()
+    h2 = {"Authorization": f"Bearer {normal['access_token']}"}
+    assert client.post("/api/v1/auth/password", json={"new_password": "Autre12345"}, headers=h2).status_code == 400
+    assert client.post("/api/v1/auth/link", json={"token": "abc"}).status_code == 401

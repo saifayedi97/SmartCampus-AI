@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.qcm import generate_qcm, grade_qcm
 from app.core.errors import AppError
-from app.core.security import hash_password
+from app.core.security import LOGIN_LINK_DAYS, create_login_link, hash_password
 from app.models.catalog import Institution, Program
 from app.models.users import (
     Appointment,
@@ -104,10 +104,13 @@ def create_pre_registration(
     db.flush()
     qcm = create_qcm(db, prereg, program, profile)
 
+    link = create_login_link(user)
     access = (
-        f"\nVotre espace candidat : identifiant {user.email} — mot de passe provisoire : {temp_password}\n"
+        f"\nVotre compte candidat a été créé (identifiant : {user.email}).\n"
+        f"Connexion directe à votre espace, valable {LOGIN_LINK_DAYS} jours :\n{link}\n"
+        f"Vous pourrez y choisir votre mot de passe. Mot de passe provisoire, si besoin : {temp_password}\n"
         if temp_password
-        else "\nConnectez-vous à votre espace candidat avec vos identifiants habituels.\n"
+        else f"\nAccès direct à votre espace candidat (valable {LOGIN_LINK_DAYS} jours) :\n{link}\n"
     )
     send_email(
         db,

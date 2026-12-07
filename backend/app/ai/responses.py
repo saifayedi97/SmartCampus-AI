@@ -53,6 +53,12 @@ T: dict[str, dict[str, str]] = {
         "tn_arabic": "قداش جبت (ولا تتصور تجيب) في {subjects}؟ على 20، مثلا « رياضيات 15، فيزياء 12 ». هذا يعاوني نشوف البريبا ولا الليسانس أحسن ليك.",
         "en": "What are your grades (or expected grades) in {subjects}? Out of 20, for example \"math 15, physics 12\". It helps me see whether prep classes or a bachelor suits you better.",
     },
+    "account_created": {
+        "fr": "Votre compte candidat est créé (identifiant : {email}). Le bouton ci-dessous vous connecte directement à votre espace, sur ce téléphone ou un autre (lien aussi envoyé par e-mail, valable 7 jours) : vous y passerez le QCM et choisirez votre mot de passe.",
+        "tn_arabizi": "Compte el candidat mte3ek t3mal (identifiant : {email}). El bouton louta yda5lek directement lel espace mte3ek, men hedha el téléphone walla men ay appareil (el lien zeda fel email, sel7 7 ayem) : ta3mel fih el QCM w t5tar el mot de passe mte3ek.",
+        "tn_arabic": "الحساب متاعك تعمل (المعرّف: {email}). الزر اللوطا يدخّلك طول للفضاء متاعك، من هذا التليفون ولا من أي جهاز (الرابط زادة في الإيميل، صالح 7 أيام): تعدّي فيه الـQCM وتختار كلمة السر متاعك.",
+        "en": "Your candidate account is created (login: {email}). The button below signs you straight into your space, on this phone or any other device (the link is also in your e-mail, valid 7 days): take the quiz there and choose your password.",
+    },
     "list_join": {
         "fr": "{head} et {last}",
         "tn_arabizi": "{head} w {last}",
