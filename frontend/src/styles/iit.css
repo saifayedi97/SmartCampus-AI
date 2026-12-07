@@ -93,7 +93,7 @@ body.btMenuHorizontal .mainHeader .btIconWidget a.bt_button_widget.bt_bb_button_
 
 .sc-admin-pill {
   position: fixed;
-  left: 18px;
+  right: 18px;
   bottom: 18px;
   z-index: 99998;
   background: #1e4b9a;

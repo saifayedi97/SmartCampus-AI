@@ -94,17 +94,26 @@ export function Icon({ name, size = 18, stroke = 2 }: { name: IconName; size?: n
 
 // ---------------------------------------------------------------------------
 export function Logo({ subtitle, light = false }: { subtitle?: string; light?: boolean }) {
-  // A station on a line: the product's mark.
   return (
     <a className="brand" href="#/" style={light ? { color: "#fff" } : undefined}>
-      <svg width="34" height="22" viewBox="0 0 34 22" aria-hidden="true">
-        <rect x="0" y="8" width="34" height="6" rx="3" fill={light ? "#fff" : "var(--red)"} opacity={light ? 0.45 : 1} />
-        <circle cx="17" cy="11" r="8" fill={light ? "var(--blue)" : "#fff"} stroke={light ? "#fff" : "var(--blue)"} strokeWidth="5" />
-      </svg>
-      <span>
-        SmartCampus
-        {subtitle && <small>{subtitle}</small>}
+      <span
+        style={
+          light
+            ? { display: "inline-flex", alignItems: "center" }
+            : { display: "inline-flex", alignItems: "center", background: "#1e4b9a", padding: "6px 14px", borderRadius: 8 }
+        }
+      >
+        <img
+          src="https://iit.tn/wp-content/uploads/2024/01/Logo-IIT-blanc_.png"
+          alt="IIT"
+          style={{ height: light ? 76 : 38, width: "auto", display: "block" }}
+        />
       </span>
+      {subtitle && (
+        <span>
+          <small>{subtitle}</small>
+        </span>
+      )}
     </a>
   );
 }

@@ -1,4 +1,5 @@
 import { MouseEvent, useEffect, useState } from "react";
+import { auth } from "../services/api";
 
 export interface Program {
   id: number;
@@ -21,7 +22,6 @@ export interface Tuition {
 interface IitReplicaProps {
   programs: Program[];
   tuitions: Tuition[];
-  onSwitchToDashboard: () => void;
 }
 
 interface ShellPayload {
@@ -35,7 +35,8 @@ interface PagePayload {
   content: string;
 }
 
-export function IitReplica({ programs, tuitions, onSwitchToDashboard }: IitReplicaProps) {
+export function IitReplica({ programs, tuitions }: IitReplicaProps) {
+  const currentUser = auth.token() ? auth.user() : null;
   const [slug, setSlug] = useState<string>(() => window.location.hash.replace(/^#\/?/, ""));
   const [shell, setShell] = useState<ShellPayload | null>(null);
   const [page, setPage] = useState<PagePayload | null>(null);
@@ -95,7 +96,29 @@ export function IitReplica({ programs, tuitions, onSwitchToDashboard }: IitRepli
         '<span style="display:inline-flex;align-items:center;gap:4px;"><svg width="16" height="11" viewBox="0 0 16 11"><rect width="16" height="11" fill="#b22234"/><path d="M0 1.7h16M0 3.4h16M0 5.1h16M0 6.8h16M0 8.5h16M0 10.2h16" stroke="#fff" stroke-width=".9"/><rect width="7" height="6" fill="#3c3b6e"/></svg><span>EN</span></span>' +
         '<span style="display:inline-flex;align-items:center;gap:4px;"><svg width="16" height="11" viewBox="0 0 16 11"><rect width="5.33" height="11" fill="#002395"/><rect x="5.33" width="5.34" height="11" fill="#fff"/><rect x="10.67" width="5.33" height="11" fill="#ed2939"/></svg><span>FR</span></span>';
     }
-  }, [page, shell]);
+
+    // Inject the unified role-based login button into the navbar beside Campus 3D / International
+    const topBarCell = document.querySelector(".mainHeader .topBarInMenuCell");
+    if (topBarCell) {
+      const targetHref = !currentUser ? "#/login" : currentUser.role !== "CANDIDATE" ? "#/staff" : "#/espace";
+      const label = currentUser ? "Mon espace" : "Se connecter";
+      let loginWrap = topBarCell.querySelector(".sc-nav-login");
+      if (!loginWrap) {
+        loginWrap = document.createElement("div");
+        loginWrap.className = "btBox widget_bt_button_widget btIconWidget sc-nav-login";
+        const divider = topBarCell.querySelector(".widget_bt_divider_widget");
+        if (divider) {
+          topBarCell.insertBefore(loginWrap, divider);
+        } else {
+          topBarCell.appendChild(loginWrap);
+        }
+      }
+      loginWrap.innerHTML =
+        `<a class="bt_button_widget bt_bb_button_link bt_button_widget_accent" href="${targetHref}" title="${label}">` +
+        `<span class="bt_bb_button_text">${label}</span>` +
+        `</a>`;
+    }
+  }, [page, shell, currentUser]);
 
   const handleLinkClick = (e: MouseEvent<HTMLDivElement>) => {
     const accTitle = (e.target as HTMLElement).closest(".bt_bb_accordion_item_title");
@@ -144,13 +167,7 @@ export function IitReplica({ programs, tuitions, onSwitchToDashboard }: IitRepli
       )}
 
       {/* Subtle SmartCampus Controls (bottom-right) */}
-      <div style={{ position: "fixed", left: 18, bottom: 18, zIndex: 99998, display: "flex", gap: 8 }}>
-        <button type="button" className="sc-admin-pill" style={{ position: "static" }} onClick={onSwitchToDashboard}>
-          Espace staff
-        </button>
-        <a className="sc-admin-pill" style={{ position: "static", textDecoration: "none" }} href="#/espace">
-          Espace candidat
-        </a>
+      <div style={{ position: "fixed", right: 18, bottom: 18, zIndex: 99998, display: "flex", gap: 8 }}>
         <button
           type="button"
           className="sc-admin-pill"

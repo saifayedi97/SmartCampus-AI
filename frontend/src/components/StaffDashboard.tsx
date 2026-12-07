@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { ApiError, AuthUser, apiForm, apiRequest, auth, fmtDate, json, login, patch } from "../services/api";
-import { AuthLayout, Icon, IconName, Logo, StatusBadge, initials, statusLabel } from "./ui";
+import { ApiError, AuthUser, apiForm, apiRequest, auth, fmtDate, json, patch } from "../services/api";
+import { Icon, IconName, Logo, StatusBadge, initials, statusLabel } from "./ui";
 
 type Tab = "candidates" | "interviews" | "tasks" | "dashboard" | "catalog" | "admin";
 const TABS: Record<AuthUser["role"], Tab[]> = {
@@ -1018,59 +1018,6 @@ function AdminTab() {
 }
 
 // ---------------------------------------------------------------------------
-function StaffLogin({ onDone }: { onDone: (u: AuthUser) => void }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <AuthLayout
-      title="Pilotez les admissions avec l'assistant."
-      subtitle="Synthèses des conversations, recommandations à valider, résultats des QCM, entretiens et indicateurs, dans un seul espace."
-      points={["Validation humaine des recommandations", "Préparation des entretiens", "Tableau de bord et entonnoir de conversion"]}
-    >
-      <h1>Espace staff</h1>
-      <p className="sub">Responsables IIT / ISB, entretiens, direction et administration.</p>
-      {error && (
-        <div className="alert">
-          <Icon name="alert" /> {error}
-        </div>
-      )}
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          try {
-            const u = await login(email, password);
-            if (u.role === "CANDIDATE") {
-              setError("Ce compte est un compte candidat : utilisez l'espace candidat.");
-              auth.clear();
-              return;
-            }
-            onDone(u);
-          } catch (err) {
-            setError(err instanceof ApiError ? err.message : "Erreur réseau");
-          }
-        }}
-      >
-        <label className="field">
-          E-mail
-          <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        </label>
-        <label className="field">
-          Mot de passe
-          <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        </label>
-        <button className="btn" type="submit">
-          Se connecter
-        </button>
-      </form>
-      <div className="demo-hint">
-        Démo : <b>admin@smartcampus.tn</b>, <b>responsable.iit@smartcampus.tn</b>, <b>entretien@smartcampus.tn</b>, <b>direction@smartcampus.tn</b>
-        {" — "}mot de passe <b>Admin123!</b>
-      </div>
-    </AuthLayout>
-  );
-}
-
 export function StaffDashboard() {
   const [user, setUser] = useState<AuthUser | null>(() => {
     const u = auth.user();
@@ -1080,7 +1027,13 @@ export function StaffDashboard() {
   const [tab, setTab] = useState<Tab | null>(null);
   const active = tab && tabs.includes(tab) ? tab : tabs[0];
 
-  if (!user) return <StaffLogin onDone={setUser} />;
+  useEffect(() => {
+    if (!user) {
+      window.location.hash = "#/login";
+    }
+  }, [user]);
+
+  if (!user) return null;
 
   return (
     <div className="app-shell">
