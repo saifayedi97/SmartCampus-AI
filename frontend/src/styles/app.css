@@ -43,7 +43,8 @@ html:has(body.sc-app) { margin: 0 !important; padding: 0 !important; }
 }
 .app-shell, .auth-wrap, .sc-widget-root { color: var(--ink); font: 16px/1.55 var(--font); -webkit-font-smoothing: antialiased; text-align: left; }
 :is(.app-shell, .auth-wrap, .sc-widget-root) *, :is(.app-shell, .auth-wrap, .sc-widget-root) *::before, :is(.app-shell, .auth-wrap, .sc-widget-root) *::after { box-sizing: border-box; min-width: 0; }
-:is(.app-shell, .auth-wrap, .sc-widget-root) :is(p, li, div, span, td) { text-align: inherit; }
+/* the public site justifies p, div and .panel blocks: keep SmartCampus text left-aligned (".sc-never" only raises specificity) */
+:is(.app-shell, .auth-wrap, .sc-widget-root) :is(section, article, aside, header, main, form, p, li, div, span, td, label, details, summary, .sc-never) { text-align: inherit; }
 :is(.app-shell, .auth-wrap, .sc-widget-root) [dir="auto"], :is(.app-shell, .auth-wrap, .sc-widget-root) .ar { font-family: var(--font), var(--arabic); }
 :is(.app-shell, .auth-wrap, .sc-widget-root) a { color: var(--blue); }
 :is(.app-shell, .auth-wrap, .sc-widget-root) button, :is(.app-shell, .auth-wrap, .sc-widget-root) input, :is(.app-shell, .auth-wrap, .sc-widget-root) select, :is(.app-shell, .auth-wrap, .sc-widget-root) textarea { font: inherit; color: inherit; letter-spacing: normal; text-transform: none; }

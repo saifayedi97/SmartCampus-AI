@@ -286,6 +286,72 @@ function Booking({ preregId, onBooked }: { preregId: number; onBooked: () => voi
   );
 }
 
+function PasswordPanel({ viaLink, onDone }: { viaLink: boolean; onDone: () => void }) {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await apiRequest("/auth/password", json({ current_password: viaLink ? null : current, new_password: next }));
+      setMsg({ ok: true, text: "Mot de passe enregistré : vous pourrez vous connecter avec votre e-mail et ce mot de passe." });
+      setCurrent("");
+      setNext("");
+      onDone();
+    } catch (err) {
+      setMsg({ ok: false, text: err instanceof ApiError ? err.message : "Erreur" });
+    }
+  };
+  return (
+    <form onSubmit={submit}>
+      {msg && <div className={msg.ok ? "success-box" : "alert"}>{msg.text}</div>}
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
+        {!viaLink && (
+          <label className="field" style={{ flex: "1 1 220px", marginBottom: 0 }}>
+            Mot de passe actuel
+            <input id="pw-current" type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
+          </label>
+        )}
+        <label className="field" style={{ flex: "1 1 220px", marginBottom: 0 }}>
+          Nouveau mot de passe (8 caractères minimum)
+          <input id="pw-new" type="password" autoComplete="new-password" minLength={8} required value={next} onChange={(e) => setNext(e.target.value)} />
+        </label>
+        <button className="btn" type="submit">
+          Enregistrer
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** "#/espace?cle=…" (button in the chat, link in the confirmation e-mail) signs the candidate in. */
+function useLoginLink(onUser: (u: AuthUser) => void) {
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    const consume = () => {
+      const query = window.location.hash.split("?")[1] ?? "";
+      const token = new URLSearchParams(query).get("cle");
+      if (!token) return;
+      apiRequest<{ access_token: string; user: AuthUser }>("/auth/link", json({ token }))
+        .then((res) => {
+          window.history.replaceState(null, "", "#/espace");
+          auth.save(res.access_token, res.user);
+          sessionStorage.setItem("sc_via_link", "1");
+          setError(null);
+          onUser(res.user);
+        })
+        .catch((e) => {
+          window.history.replaceState(null, "", "#/login");
+          setError(e instanceof ApiError ? e.message : "Lien de connexion invalide.");
+        });
+    };
+    consume();
+    window.addEventListener("hashchange", consume);
+    return () => window.removeEventListener("hashchange", consume);
+  }, [onUser]);
+  return error;
+}
+
 export function CandidateSpace() {
   const [user, setUser] = useState<AuthUser | null>(auth.user());
   const [dossier, setDossier] = useState<Dossier | null>(null);
@@ -294,6 +360,13 @@ export function CandidateSpace() {
   const [openQcm, setOpenQcm] = useState<number | null>(null);
   const [newPrereg, setNewPrereg] = useState({ program_id: 0, consent: false });
   const [error, setError] = useState<string | null>(null);
+  const [viaLink, setViaLink] = useState(() => sessionStorage.getItem("sc_via_link") === "1");
+  const linkError = useLoginLink(
+    useCallback((u: AuthUser) => {
+      setUser(u);
+      setViaLink(true);
+    }, [])
+  );
 
   const load = useCallback(() => {
     apiRequest<Dossier>("/me/dossier").then(setDossier).catch(() => setDossier(null));
@@ -329,6 +402,8 @@ export function CandidateSpace() {
       window.location.hash = "#/staff";
       return;
     }
+    sessionStorage.removeItem("sc_via_link");
+    setViaLink(false);
     setUser(u);
     if (window.location.hash.startsWith("#/login") || window.location.pathname === "/login") {
       window.history.replaceState(null, "", "/#/espace");
@@ -339,12 +414,23 @@ export function CandidateSpace() {
   useEffect(() => {
     if (user && auth.token() && user.role !== "CANDIDATE") {
       window.location.hash = "#/staff";
-    } else if ((!user || !auth.token()) && window.location.hash.startsWith("#/espace")) {
+    } else if ((!user || !auth.token()) && window.location.hash.startsWith("#/espace") && !window.location.hash.includes("cle=")) {
+      // (a login link "#/espace?cle=…" is being exchanged: no redirect to the login page)
       window.location.hash = "#/login";
     }
   }, [user]);
 
-  if (!user || !auth.token()) return <AuthForms onDone={handleAuth} />;
+  if (!user || !auth.token())
+    return (
+      <>
+        {linkError && (
+          <div className="alert" style={{ position: "fixed", top: 16, left: "50%", transform: "translateX(-50%)", zIndex: 10, maxWidth: 520 }}>
+            {linkError}
+          </div>
+        )}
+        <AuthForms onDone={handleAuth} />
+      </>
+    );
   if (user.role !== "CANDIDATE") return null;
 
   const firstName = user.full_name.split(" ")[0];
@@ -366,6 +452,8 @@ export function CandidateSpace() {
               className="btn ghost small"
               onClick={() => {
                 auth.clear();
+                sessionStorage.removeItem("sc_via_link");
+                setViaLink(false);
                 setUser(null);
                 setDossier(null);
                 window.location.hash = "#/login";
@@ -493,6 +581,22 @@ export function CandidateSpace() {
           </section>
         )}
 
+        {viaLink && (
+          <section className="panel" style={{ borderColor: "var(--blue)" }}>
+            <h2>Choisissez votre mot de passe</h2>
+            <p className="muted" style={{ marginTop: -6 }}>
+              Vous êtes connecté grâce au lien de l'assistant. Choisissez un mot de passe pour revenir plus tard avec votre e-mail ({user.email}).
+            </p>
+            <PasswordPanel
+              viaLink
+              onDone={() => {
+                sessionStorage.removeItem("sc_via_link");
+                window.setTimeout(() => setViaLink(false), 2500);
+              }}
+            />
+          </section>
+        )}
+
         <section className="panel">
           <div className="panel-head">
             <h2>Mes notifications</h2>
@@ -516,6 +620,14 @@ export function CandidateSpace() {
             </details>
           ))}
         </section>
+        {!viaLink && (
+          <details className="panel" style={{ padding: "16px 24px" }}>
+            <summary style={{ cursor: "pointer", fontWeight: 600 }}>Changer mon mot de passe</summary>
+            <div style={{ marginTop: 16 }}>
+              <PasswordPanel viaLink={false} onDone={() => undefined} />
+            </div>
+          </details>
+        )}
       </main>
       <SmartCampusWidget teaser={false} />
     </div>

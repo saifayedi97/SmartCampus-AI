@@ -35,12 +35,13 @@ from app.agent.tools import (
 )
 from app.ai import llm
 from app.ai.nlu import analyze, merge_nlu
+from app.ai.text import basic_normalize
 from app.ai.orientation import INTEREST_LABELS, recommend, score_program
 from app.ai.rag import search
-from app.ai.responses import FACT_LABELS, suggestions, t
+from app.ai.responses import FACT_LABELS, SUBJECT_LABELS, lang_key, suggestions, t
 from app.core.config import settings
 from app.core.errors import AppError
-from app.core.security import create_access_token
+from app.core.security import create_access_token, create_login_link
 from app.models.catalog import Institution, Program
 from app.models.users import Conversation, Interview, PreRegistration, Recommendation, User, VisitorSession
 from app.services.workflow import (
@@ -90,6 +91,21 @@ def _profile(state: AgentState) -> dict:
 # ---------------------------------------------------------------------------
 # perceive
 # ---------------------------------------------------------------------------
+_BARE_NUMBER = re.compile(r"(?<![^\W\d_])(\d{1,2}(?:[.,]\d{1,2})?)(?![^\W\d_])")
+_DECLINE = re.compile(r"ma na3r|man3rach|ma na3rach|ma3raftech|je (ne )?sais pas|aucune idee|pas encore|mazelt|ma3andich|ما نعرفش|مانعرفش|مازلت|i don'?t know|not yet")
+_FOLLOW_UP = re.compile(r"^(w|wel|w el|we|et|et pour|et la|et le|et en|and|what about|و|وال|وفي)\b|^(w|و)\S")
+
+# Subjects whose grade is asked, by bac section.
+GRADE_SUBJECTS = {
+    "MATH": ["math", "physique", "info"],
+    "SCIENCES": ["math", "physique", "sciences"],
+    "INFO": ["math", "info"],
+    "TECHNIQUE": ["math", "physique", "technique"],
+    "ECO": ["eco", "math"],
+    "LETTRES": ["francais", "anglais"],
+}
+
+
 def perceive(state: AgentState, config: RunnableConfig) -> AgentState:
     text = state["message"]
     nlu = analyze(text)
@@ -98,6 +114,35 @@ def perceive(state: AgentState, config: RunnableConfig) -> AgentState:
     language, intent, slots = merge_nlu(nlu, llm_out)
 
     memory = state["memory"]
+    slots = dict(slots)
+    # A bare answer is read in the light of the question the agent just asked ("16" after "how much in maths?").
+    last_q = memory.pop("last_question", None)
+    numbers = [float(n.replace(",", ".")) for n in _BARE_NUMBER.findall(text)]
+    numbers = [n for n in numbers if 0 <= n <= 20]
+    if last_q == "grades" and numbers and "grades" not in slots:
+        subjects = [x for x in memory.get("grade_subjects", []) if x not in (memory.get("profile", {}).get("grades") or {})]
+        slots["grades"] = dict(zip(subjects, numbers))
+        if len(numbers) > len(subjects) and "average" not in slots:
+            slots["average"] = numbers[len(subjects)]
+        intent = "profile_info"
+    elif last_q == "average" and numbers and "average" not in slots:
+        slots["average"] = numbers[0]
+        intent = "profile_info"
+    elif last_q and slots and intent in ("other", "affirm", "deny"):
+        intent = "profile_info"
+    # Grades matter for the orientation: if the candidate answered something else, ask once more (never more).
+    if last_q == "grades" and "grades" not in slots and not memory.get("grades_retry") and not _DECLINE.search(basic_normalize(text)):
+        memory["grades_retry"] = True
+        if "grades" in memory.get("asked", []):
+            memory["asked"].remove("grades")
+    # Follow-up question ("w el prepa ?", "et pour la licence ?") keeps the topic of the previous question.
+    if intent in ("other", "ask_program_info") and memory.get("last_topic") and _FOLLOW_UP.match(basic_normalize(text)):
+        intent = memory["last_topic"]
+    if intent in ("ask_fees", "ask_admission", "ask_careers"):
+        memory["last_topic"] = intent
+    elif intent not in ("other", "ask_program_info"):
+        memory.pop("last_topic", None)
+
     # Short or language-neutral replies ("1", a name, an e-mail) keep the conversation language.
     if nlu.language_confidence < 0.45 and memory.get("languages"):
         language = memory["languages"][-1]
@@ -105,6 +150,12 @@ def perceive(state: AgentState, config: RunnableConfig) -> AgentState:
     new_facts: dict = {}
     for key, value in slots.items():
         if key in ("email", "phone"):
+            continue
+        if key == "grades":
+            merged = {**(profile.get("grades") or {}), **value}
+            if merged != profile.get("grades"):
+                new_facts["grades"] = value
+                profile["grades"] = merged
             continue
         if key in ("interests", "dislikes", "considered", "constraints"):
             merged = list(dict.fromkeys((profile.get(key) or []) + value))
@@ -136,13 +187,19 @@ def perceive(state: AgentState, config: RunnableConfig) -> AgentState:
 # plan
 # ---------------------------------------------------------------------------
 def _profile_ready(profile: dict, asked: list[str]) -> bool:
-    """Recommend only once we know interests, the level and at least one discriminating preference
-    (pedagogy or career goal) -- or after enough questions so we never interrogate the candidate forever."""
+    """Recommend only with a real picture of the candidate. A bac student must have given (or declined)
+    the bac section, grades in the key subjects and the overall average before any recommendation;
+    after enough questions we stop interrogating and recommend with what we have."""
+    level = profile.get("level")
+    if level in (None, "BAC", "BAC_OBTAINED"):
+        needed = ["level", "interests", "bac_section", "grades", "average"]
+        known = [k for k in needed if profile.get(k) or k in asked]
+        has_preference = bool(profile.get("pedagogy") or profile.get("career_goal") or "pedagogy" in asked)
+        return (len(known) == len(needed) and has_preference) or len(asked) >= 7
     if not profile.get("interests"):
         return len(asked) >= 5
-    has_level = bool(profile.get("level"))
     has_preference = bool(profile.get("pedagogy") or profile.get("career_goal"))
-    return (has_level and has_preference) or len(asked) >= 3
+    return has_preference or len(asked) >= 3
 
 
 def plan(state: AgentState, config: RunnableConfig) -> AgentState:
@@ -184,8 +241,10 @@ def _facts_text(new_facts: dict) -> str:
         parts.append(FACT_LABELS["level"].get(new_facts["level"], new_facts["level"]))
     if "bac_section" in new_facts:
         parts.append(f"bac {new_facts['bac_section'].lower()}")
+    if new_facts.get("grades"):
+        parts.append(", ".join(f"{SUBJECT_LABELS['fr'].get(k, k)} {v:g}/20" for k, v in new_facts["grades"].items()))
     if "average" in new_facts:
-        parts.append(f"moyenne {new_facts['average']}/20")
+        parts.append(f"moyenne {new_facts['average']:g}/20")
     if new_facts.get("interests"):
         parts.append("intérêt pour " + ", ".join(INTEREST_LABELS.get(i, i) for i in new_facts["interests"]))
     if new_facts.get("dislikes"):
@@ -210,10 +269,10 @@ def ask_profile(state: AgentState, config: RunnableConfig) -> AgentState:
     if facts:
         draft.append(t("profile_ack", lang, facts=facts))
     order = ["level", "interests"]
+    if profile.get("level") in (None, "BAC", "BAC_OBTAINED"):
+        order += ["bac_section", "grades", "average"]
     if set(profile.get("considered") or []) and profile.get("interests"):
         order += ["career_goal", "pedagogy"]  # hesitation: ask the discriminating questions first
-    if profile.get("level") in (None, "BAC", "BAC_OBTAINED"):
-        order.append("bac_section")
     order += ["pedagogy", "career_goal"]
     if set(profile.get("considered") or []) & {"prepa"} or profile.get("career_goal"):
         order.append("average")
@@ -221,7 +280,14 @@ def ask_profile(state: AgentState, config: RunnableConfig) -> AgentState:
     if question is None:
         return recommend_node(state, config)
     asked.append(question)
-    draft.append(t(f"ask_{question}", lang))
+    memory["last_question"] = question
+    if question == "grades":
+        subjects = GRADE_SUBJECTS.get(profile.get("bac_section") or "", ["math", "physique", "info"])
+        memory["grade_subjects"] = subjects
+        names = [SUBJECT_LABELS.get(lang_key(lang), SUBJECT_LABELS["fr"]).get(x, x) for x in subjects]
+        draft.append(t("ask_grades", lang, subjects=t("list_join", lang, head=", ".join(names[:-1]), last=names[-1]) if len(names) > 1 else names[0]))
+    else:
+        draft.append(t(f"ask_{question}", lang))
     return {"draft": draft, "path": state["path"] + ["ask_profile"], "suggestions": []}
 
 
@@ -478,10 +544,15 @@ def prereg(state: AgentState, config: RunnableConfig) -> AgentState:
         memory["pending"] = None
         memory["offer"] = None
         memory["pre_registration_id"] = pr.id
-        ui = {"type": "prereg_done", "pre_registration_id": pr.id, "qcm_id": qcm.id, "auth_token": create_access_token(user)}
+        ui = {
+            "type": "prereg_done", "pre_registration_id": pr.id, "qcm_id": qcm.id,
+            "auth_token": create_access_token(user, via="link" if temp_password else None),
+            "login_url": create_login_link(user), "account_created": bool(temp_password), "email": user.email,
+        }
         return {
             "draft": [
                 t("prereg_done", lang, id=pr.id, program=program.title, email=user.email),
+                *([t("account_created", lang, email=user.email)] if temp_password else []),
                 t("qcm_ready", lang, program=program.title, n=len(qcm.questions_json)),
             ],
             "path": path, "ui": ui, "user_id": user.id,

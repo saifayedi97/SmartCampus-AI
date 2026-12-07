@@ -35,7 +35,7 @@ interface ChatReply {
   cards: RecoCard[];
   suggestions: string[];
   profile: Record<string, unknown>;
-  ui: { type?: string; auth_token?: string; qcm_id?: number; ticket_id?: number; email?: string };
+  ui: { type?: string; auth_token?: string; login_url?: string; account_created?: boolean; qcm_id?: number; ticket_id?: number; email?: string };
   used_llm: boolean;
   latency_ms: number;
   transcript?: string | null;
@@ -236,7 +236,10 @@ export function SmartCampusWidget({ teaser = true }: { teaser?: boolean }) {
   };
 
   const handleReply = (res: ChatReply) => {
-    if (res.ui?.auth_token) auth.save(res.ui.auth_token);
+    if (res.ui?.auth_token) {
+      auth.save(res.ui.auth_token);
+      if (res.ui.account_created) sessionStorage.setItem("sc_via_link", "1");
+    }
     setLanguage(res.language);
     setSuggestions(res.suggestions ?? []);
     setMessages((prev) => [
@@ -399,7 +402,10 @@ export function SmartCampusWidget({ teaser = true }: { teaser?: boolean }) {
                       />
                     ))}
                     {m.ui && ["prereg_done", "qcm", "login_required", "appointment"].includes(m.ui.type ?? "") && (
-                      <a className="sc-cta" href={m.ui.type === "login_required" ? "#/login" : "#/espace"}>
+                      <a
+                        className="sc-cta"
+                        href={m.ui.login_url ? m.ui.login_url.slice(m.ui.login_url.indexOf("#")) : m.ui.type === "login_required" ? "#/login" : "#/espace"}
+                      >
                         {ctaLabel(m.ui.type)} <Icon name="arrowRight" size={16} />
                       </a>
                     )}

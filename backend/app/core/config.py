@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://smartcampus:smartcampus_dev@localhost:5432/smartcampus"
     secret_key: str = "change-me-in-production-please-use-32+chars"
     cors_origins: str = "http://localhost:5173"
+    # Public address of the site, used in login links and e-mails (e.g. https://smartcampus.sayf.tn)
+    public_url: str = "http://localhost:5173"
     access_token_expire_minutes: int = 60 * 12
     visitor_session_hours: int = 72
 
