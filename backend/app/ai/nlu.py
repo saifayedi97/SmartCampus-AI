@@ -157,6 +157,55 @@ def detect_intent(text: str, found: list[str]) -> str:
 # ---------------------------------------------------------------------------
 _GRADE_RE = re.compile(r"(?:moyenne|moy|average|m3adel|ma3del|mo3adel|معدل|المعدل|note|عندي|3andi|j'ai|avec)\s*(?:de\s*)?(?:[^\d\s]+\s+){0,2}?(\d{1,2}(?:[.,]\d{1,2})?)", re.I)
 _GRADE_20_RE = re.compile(r"\b(\d{1,2}(?:[.,]\d{1,2})?)\s*/\s*20\b")
+# Grades per subject ("math 15", "15 fel math", "jebt 14.5 fi info", "رياضيات 16")
+SUBJECT_PATTERNS = {
+    "math": r"maths?|mathematiques?|riadh?iy+at|ryadh?iy+et|رياضيات|الرياضيات",
+    "physique": r"physiques?|phys|fizya|fiziya|fizi9a|فيزياء|الفيزياء",
+    "info": r"info|informatique|algo|algorithmique|programmation|إعلامية|الإعلامية|اعلامية|الاعلامية",
+    "sciences": r"svt|sciences? naturelles|علوم الحياة",
+    "eco": r"eco|economie|gestion|اقتصاد|الاقتصاد|تصرف|التصرف",
+    "technique": r"technique|tech|تقنية|التقنية",
+    "francais": r"francais|فرنسية|الفرنسية",
+    "anglais": r"anglais|english|انقليزية|الانجليزية|الأنجليزية|الإنجليزية",
+}
+# A grade is a number not glued to letters (in Arabizi, digits are letters: n7eb, 9adeh).
+_NUM = r"(?<![^\W\d_])(\d{1,2}(?:[.,]\d{1,2})?)(?![^\W\d_])"
+_SUBJ_ANY = "|".join(f"(?:{v})" for v in SUBJECT_PATTERNS.values())
+# "math 15", "math: 15", "maths = 15/20", "info jebt 17"
+_SUBJ_THEN_NUM = re.compile(rf"(?<![\w])({_SUBJ_ANY})\b(\s*[:=-]?\s*(?:(?:j'ai|3andi|jebt|jbt|عندي|جبت)\s*)?){_NUM}(?:\s*/\s*20)?", re.I)
+# "15 fel math", "16/20 en maths", "12 في الفيزياء"
+_NUM_THEN_SUBJ = re.compile(rf"{_NUM}\s*(?:/\s*20)?\s*(?:(?:fel|fil|fl|fi|f|en|in|bel|في|ف)\s*)?(?:el\s|al\s|la\s|le\s|l'|ال)?\s*({_SUBJ_ANY})\b", re.I)
+_AVG_AFTER = re.compile(rf"{_NUM}\s*(?:/\s*20)?\s*(?:de |d'|ta3|mta3)?\s*(?:moyenne|m3adel|ma3del|mo3adel|معدل)", re.I)
+_AVERAGE_WORD = re.compile(r"moyenne|moy\b|m3adel|ma3del|mo3adel|معدل|average|bac\s+b", re.I)
+
+
+def _subject_of(word: str) -> str | None:
+    for subject, pattern in SUBJECT_PATTERNS.items():
+        if re.fullmatch(pattern, word.strip(), re.I):
+            return subject
+    return None
+
+
+def extract_grades(text: str) -> tuple[dict[str, float], list[tuple[int, int]]]:
+    """Subject grades out of 20 and the text spans they used (so the overall average is not confused with them)."""
+    norm = basic_normalize(text)
+    grades: dict[str, float] = {}
+    spans: list[tuple[int, int]] = []
+    for m in _NUM_THEN_SUBJ.finditer(norm):
+        subject, value = _subject_of(m.group(2)), float(m.group(1).replace(",", "."))
+        if subject and 0 <= value <= 20 and subject not in grades:
+            grades[subject] = value
+            spans.append(m.span())
+    for m in _SUBJ_THEN_NUM.finditer(norm):
+        if any(a <= m.start(3) < b for a, b in spans):
+            continue
+        subject, value = _subject_of(m.group(1)), float(m.group(3).replace(",", "."))
+        if subject and 0 <= value <= 20 and subject not in grades:
+            grades[subject] = value
+            spans.append(m.span())
+    return grades, spans
+
+
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _PHONE_RE = re.compile(r"(?:\+?216\s?)?\b[2-9]\d(?:[\s.-]?\d{3}){2}\b")
 _NEGATION_WINDOW = ("pas", "mouch", "mich", "موش", "ma", "ne", "n'", "not", "don't", "ما", "nekreh", "nkrah", "deteste")
@@ -206,8 +255,17 @@ def extract_slots(text: str, found: list[str]) -> dict:
             slots["bac_section"] = section
             break
 
-    # Grade (moyenne)
-    m = _GRADE_20_RE.search(norm) or _GRADE_RE.search(norm)
+    # Grades per subject, then the overall average (never a number already used by a subject grade)
+    grades, spans = extract_grades(text)
+    if grades:
+        slots["grades"] = grades
+    m = None
+    for rx in (_AVG_AFTER, _GRADE_20_RE, _GRADE_RE):  # "12,5 de moyenne" / "14/20" / "moyenne 14"
+        m = next((x for x in rx.finditer(norm) if not any(a <= x.start(1) < b for a, b in spans)), None)
+        if m and rx is not _AVG_AFTER and grades and not _AVERAGE_WORD.search(norm):
+            m = None  # "3andi 15 fel math": no overall average in this message
+        if m:
+            break
     if m:
         try:
             value = float(m.group(1).replace(",", "."))
@@ -221,6 +279,10 @@ def extract_slots(text: str, found: list[str]) -> dict:
     # "bac math" style mentions are sections, not interests, unless the user also expresses a liking.
     if slots.get("bac_section") == "MATH" and "aimer" not in c and found.count("math") <= 1:
         interests = [i for i in interests if i != "math"]
+    # A subject named with its grade ("math 9, physique 11") is a result, not a stated interest.
+    if grades and "aimer" not in c:
+        graded = {"math": "math", "physique": "physique", "info": "informatique", "eco": "business"}
+        interests = [i for i in interests if i not in {graded.get(k) for k in grades}]
     if interests:
         slots["interests"] = interests
     dislikes = sorted(x for x in negated if x in INTEREST_CONCEPTS)

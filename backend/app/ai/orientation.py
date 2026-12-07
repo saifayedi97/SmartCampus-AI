@@ -155,6 +155,11 @@ def score_program(program: Program, institution_code: str, profile: dict) -> Pro
             match.reasons.append("En lien avec votre objectif : " + goal)
         if {t for t in tokens(goal) if len(t) > 4} & set(tokens(program.title)):
             bonus += 12
+        # the target job appears among the programme's official career outcomes
+        goal_words = {t[:7] for t in tokens(goal) if len(t) > 4}
+        if goal_words & {t[:7] for t in tokens(program.career_outcomes or "") if len(t) > 4}:
+            bonus += 10
+            match.reasons.append(f"Le métier visé ({goal}) fait partie des débouchés de cette formation.")
     cycle_concept = {"PREPA": "prepa", "LICENCE": "licence", "INGENIEUR": "ingenieur", "MASTER": "master", "ISB": "isb"}.get(program.cycle)
     if cycle_concept in considered:
         bonus += 5
@@ -168,6 +173,34 @@ def score_program(program: Program, institution_code: str, profile: dict) -> Pro
         elif avg < 11:
             bonus -= 6
             match.attention.append("La prépa demande un très bon niveau en maths/physique : prévoir un accompagnement.")
+
+    # 7) Grades per subject: what the candidate can realistically succeed in
+    grades = profile.get("grades") or {}
+    math_g, phys_g, info_g, eco_g = (grades.get(k) for k in ("math", "physique", "info", "eco"))
+    if program.cycle == "PREPA":
+        if math_g is not None:
+            if math_g >= 14:
+                bonus += 6
+                match.reasons.append(f"Bonne note en maths ({math_g:g}/20), un atout pour la prépa.")
+            elif math_g < 11:
+                bonus -= 12
+                match.attention.append(f"La prépa demande un bon niveau en maths ({math_g:g}/20 annoncé) : la licence est plus progressive.")
+        if phys_g is not None:
+            if phys_g >= 13:
+                bonus += 3
+            elif phys_g < 10:
+                bonus -= 6
+                match.attention.append(f"Physique à renforcer ({phys_g:g}/20) pour suivre le rythme de la prépa.")
+    if tags & {"informatique", "ia", "data", "reseaux"}:
+        if info_g is not None and info_g >= 14:
+            bonus += 4
+            match.reasons.append(f"Votre note en informatique ({info_g:g}/20) correspond à cette formation.")
+        if math_g is not None and math_g < 10 and "data" in tags:
+            bonus -= 5
+            match.attention.append(f"L'IA et la data utilisent beaucoup de maths ({math_g:g}/20 annoncé).")
+    if tags & {"business"} and eco_g is not None and eco_g >= 13:
+        bonus += 4
+        match.reasons.append(f"Bonne note en économie-gestion ({eco_g:g}/20).")
 
     raw = interest_score + access_score + section_score + pedagogy_score + bonus
     match.score = round(max(0.0, min(100.0, raw * 100 / 125)), 1)

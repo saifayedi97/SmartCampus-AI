@@ -47,11 +47,23 @@ T: dict[str, dict[str, str]] = {
         "tn_arabic": "عندك فكرة على الخدمة اللي تحب توصلها؟ (مهندس، مطور، data scientist، صاحب مشروع…)",
         "en": "Do you already have a career goal in mind (engineer, developer, data scientist, entrepreneur…)?",
     },
+    "ask_grades": {
+        "fr": "Combien avez-vous (ou pensez-vous avoir) en {subjects} ? Sur 20, par exemple « maths 15, physique 12 ». Cela m'aide à voir si la prépa ou une licence vous convient mieux.",
+        "tn_arabizi": "9adeh jebt (walla tetsawer tjib) fel {subjects} ? 3la 20, matalan « math 15, physique 12 ». Hedha y3awenni nchouf el prepa walla licence a7sen lik.",
+        "tn_arabic": "قداش جبت (ولا تتصور تجيب) في {subjects}؟ على 20، مثلا « رياضيات 15، فيزياء 12 ». هذا يعاوني نشوف البريبا ولا الليسانس أحسن ليك.",
+        "en": "What are your grades (or expected grades) in {subjects}? Out of 20, for example \"math 15, physics 12\". It helps me see whether prep classes or a bachelor suits you better.",
+    },
+    "list_join": {
+        "fr": "{head} et {last}",
+        "tn_arabizi": "{head} w {last}",
+        "tn_arabic": "{head} و{last}",
+        "en": "{head} and {last}",
+    },
     "ask_average": {
-        "fr": "Si vous le souhaitez, indiquez votre moyenne (ou moyenne estimée) sur 20 : cela m'aide à évaluer les parcours sélectifs comme la prépa.",
-        "tn_arabizi": "Ken t7eb, a3tini el moyenne mte3ek (walla taqribiya) 3la 20 : t3awenni bech nchouf el parcours sélectifs kima el prepa.",
-        "tn_arabic": "كان تحب، اعطيني المعدل متاعك (ولا تقريبي) على 20: يعاوني باش نشوف المسالك الانتقائية كيما البريبا.",
-        "en": "If you like, share your average (or expected average) out of 20: it helps me assess selective tracks like prep classes.",
+        "fr": "Et votre moyenne générale (au bac, ou celle que vous visez) sur 20 ? Si vous ne savez pas encore, dites-le simplement.",
+        "tn_arabizi": "W el moyenne générale mte3ek (fel bac walla elli tetsawarha) 3la 20 ? Ken mazelt ma ta3rafch, 9olli 3adi.",
+        "tn_arabic": "والمعدل العام متاعك (في الباك ولا اللي تتصورو) على 20؟ كان مازلت ما تعرفش، قلّي عادي.",
+        "en": "And your overall average (at the bac, or the one you expect) out of 20? If you don't know yet, just say so.",
     },
     "profile_ack": {
         "fr": "C'est noté : {facts}.",
@@ -239,6 +251,17 @@ SUGGESTIONS: dict[str, dict[str, list[str]]] = {
     "consent": {
         "fr": ["Oui", "Non"], "tn_arabizi": ["Ey", "Le"], "tn_arabic": ["إي", "لا"], "en": ["Yes", "No"],
     },
+}
+
+SUBJECT_LABELS = {
+    "fr": {"math": "maths", "physique": "physique", "info": "informatique", "sciences": "SVT", "eco": "économie-gestion",
+           "technique": "technique", "francais": "français", "anglais": "anglais"},
+    "tn_arabizi": {"math": "math", "physique": "physique", "info": "info", "sciences": "SVT", "eco": "eco w gestion",
+                   "technique": "technique", "francais": "français", "anglais": "anglais"},
+    "tn_arabic": {"math": "الرياضيات", "physique": "الفيزياء", "info": "الإعلامية", "sciences": "علوم الحياة", "eco": "الاقتصاد والتصرف",
+                  "technique": "التقنية", "francais": "الفرنسية", "anglais": "الأنقليزية"},
+    "en": {"math": "math", "physique": "physics", "info": "computer science", "sciences": "biology", "eco": "economics",
+           "technique": "technology", "francais": "French", "anglais": "English"},
 }
 
 FACT_LABELS = {
