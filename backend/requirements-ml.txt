@@ -1,0 +1,5 @@
+# Optional heavy AI dependencies (not needed to run the platform).
+# Whisper speech-to-text (local):
+faster-whisper>=1.1.0
+# Real multilingual embeddings for RAG (EMBEDDING_BACKEND=sentence-transformers):
+sentence-transformers>=3.3.0

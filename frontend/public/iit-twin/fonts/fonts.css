@@ -1,0 +1,77 @@
+@font-face {
+  font-family: 'CorporateManagement';
+  src: url('/iit-twin/fonts/CorporateManagement.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'GlobalBusiness';
+  src: url('/iit-twin/fonts/GlobalBusiness.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'CorporateBusiness';
+  src: url('/iit-twin/fonts/CorporateBusiness.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'AnalyticsAndInvestment';
+  src: url('/iit-twin/fonts/AnalyticsAndInvestment.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'HumanResources';
+  src: url('/iit-twin/fonts/HumanResources.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Business';
+  src: url('/iit-twin/fonts/Business.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'BusinessOffice';
+  src: url('/iit-twin/fonts/BusinessOffice.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'BusinessPeople';
+  src: url('/iit-twin/fonts/BusinessPeople.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'CustomerService';
+  src: url('/iit-twin/fonts/CustomerService.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'FontAwesome5Solid';
+  src: url('/iit-twin/fonts/FontAwesome5Solid.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'FontAwesome5Brands';
+  src: url('/iit-twin/fonts/FontAwesome5Brands.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}

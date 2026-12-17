@@ -1,0 +1,12 @@
+{"profile": {"level": "BAC", "bac_section": "MATH", "interests": ["math", "physique"], "pedagogy": "theorique", "career_goal": "ingénieur"}, "acceptable": ["IIT-PREPA"]}
+{"profile": {"level": "BAC", "bac_section": "INFO", "interests": ["informatique"], "pedagogy": "pratique"}, "acceptable": ["IIT-LIC-GLSI", "IIT-LIC-BIGDATA", "IIT-LIC-CYBER", "IIT-LIC-IOT"]}
+{"profile": {"level": "BAC", "bac_section": "SCIENCES", "interests": ["data", "ia"]}, "acceptable": ["IIT-LIC-BIGDATA"]}
+{"profile": {"level": "BAC", "bac_section": "ECO", "interests": ["business"]}, "acceptable": ["ISB-BBA", "ISB-DIGIMARK"]}
+{"profile": {"level": "BAC", "bac_section": "TECHNIQUE", "interests": ["robotique", "electronique"]}, "acceptable": ["IIT-LIC-MECA", "IIT-LIC-IOT"]}
+{"profile": {"level": "BAC", "bac_section": "TECHNIQUE", "interests": ["energie"]}, "acceptable": ["IIT-LIC-ENR"]}
+{"profile": {"level": "LICENCE", "interests": ["informatique", "ia"]}, "acceptable": ["IIT-ING-INFO"]}
+{"profile": {"level": "PREPA", "interests": ["civil"]}, "acceptable": ["IIT-ING-CIVIL"]}
+{"profile": {"level": "PREPA", "interests": ["chimie"]}, "acceptable": ["IIT-ING-PROC"]}
+{"profile": {"level": "LICENCE", "interests": ["industriel", "informatique"]}, "acceptable": ["IIT-MAST-I40", "IIT-ING-INDUS"]}
+{"profile": {"level": "BAC", "interests": ["architecture"]}, "acceptable": ["IIT-ARCHI"]}
+{"profile": {"level": "BAC", "bac_section": "MATH", "interests": ["reseaux"], "pedagogy": "pratique"}, "acceptable": ["IIT-LIC-CYBER"]}

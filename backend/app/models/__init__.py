@@ -1,0 +1,43 @@
+from app.models.catalog import Course, Institution, Program, Specialty, TuitionFee
+from app.models.documents import Document, DocumentChunk, DocumentSyncJob
+from app.models.users import (
+    Appointment,
+    AgentTrace,
+    AppointmentSlot,
+    CandidateProfile,
+    Conversation,
+    EquivalenceRequest,
+    HumanTask,
+    Interview,
+    Message,
+    Notification,
+    PreRegistration,
+    Recommendation,
+    User,
+    VisitorSession,
+)
+
+__all__ = [
+    "Institution",
+    "Program",
+    "Specialty",
+    "Course",
+    "TuitionFee",
+    "User",
+    "VisitorSession",
+    "Conversation",
+    "Message",
+    "CandidateProfile",
+    "PreRegistration",
+    "EquivalenceRequest",
+    "AppointmentSlot",
+    "Appointment",
+    "Interview",
+    "Recommendation",
+    "Notification",
+    "HumanTask",
+    "AgentTrace",
+    "Document",
+    "DocumentChunk",
+    "DocumentSyncJob",
+]

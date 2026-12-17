@@ -1,0 +1,20 @@
+{"q": "Quels sont les pré-requis du cycle préparatoire ?", "expect": ["Préparatoire"]}
+{"q": "chnowa el modules fel licence big data ?", "expect": ["Big Data"]}
+{"q": "frais de scolarité licence génie logiciel", "expect": ["Génie Logiciel"]}
+{"q": "Quelles compétences en cybersécurité et cloud ?", "expect": ["Cybersécurité"]}
+{"q": "licence énergies renouvelables photovoltaïque", "expect": ["Énergies Renouvelables", "Energies Renouvelables"]}
+{"q": "mécatronique robotique licence", "expect": ["Mécatronique"]}
+{"q": "Comment se passe l'admission au cycle ingénieur ? entretien et test", "expect": ["Procédure", "Frais d'Inscription", "Ingénieur"]}
+{"q": "bourses d'études conditions", "expect": ["Bourse"]}
+{"q": "génie civil structures béton", "expect": ["Génie Civil"]}
+{"q": "mastère industrie 4.0 objectifs", "expect": ["Industrie 4.0"]}
+{"q": "école d'architecture durée des études", "expect": ["Architecture"]}
+{"q": "accréditation EUR-ACE", "expect": ["Accréditations", "Ingénieur"]}
+{"q": "قداش معاليم البريبا", "expect": ["Préparatoire", "Prépa"]}
+{"q": "9adech el flous mta3 génie informatique", "expect": ["Génie Informatique"]}
+{"q": "vie étudiante clubs", "expect": ["Vie Étudiante", "Vie"]}
+{"q": "stage documents démarches", "expect": ["Stage"]}
+{"q": "différence prépa licence pratique théorique", "expect": ["Prépa ou Licence"]}
+{"q": "formations business ISB bachelor", "expect": ["ISB", "Business"]}
+{"q": "systèmes embarqués IoT objets connectés", "expect": ["Systèmes Embarqués", "IoT"]}
+{"q": "génie des procédés chimie industrielle", "expect": ["Procédés"]}

@@ -1,0 +1,12 @@
+# Ollama definition of the fine-tuned SmartCampus model (same ChatML template as Qwen2.5 training).
+# The server does this automatically (deploy/ollama-entrypoint.sh); manual use:  ollama create smartcampus-tn -f Modelfile
+# No SYSTEM line: the backend always sends its own system prompt (the one used for training).
+FROM ./smartcampus-tn.Q4_K_M.gguf
+TEMPLATE """{{- range .Messages }}<|im_start|>{{ .Role }}
+{{ .Content }}<|im_end|>
+{{ end }}<|im_start|>assistant
+"""
+PARAMETER stop "<|im_end|>"
+PARAMETER stop "<|im_start|>"
+PARAMETER temperature 0.3
+PARAMETER num_ctx 4096

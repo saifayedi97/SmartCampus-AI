@@ -1,0 +1,213 @@
+{
+  "nlu_rules_dev": {
+    "n": 55,
+    "language_accuracy": 0.982,
+    "language_confusions": {
+      "tn_arabizi->fr": 1
+    },
+    "intent_accuracy": 1.0,
+    "intent_macro_f1": 1.0,
+    "intent_accuracy_by_language": {
+      "fr": 1.0,
+      "tn_arabizi": 1.0,
+      "tn_arabic": 1.0,
+      "ar": 1.0,
+      "en": 1.0
+    },
+    "slot_precision": 0.818,
+    "slot_recall": 0.978,
+    "slot_f1": 0.891,
+    "errors": [
+      {
+        "text": "moyenne mte3i 15.75 fel bac math",
+        "gold": [
+          "tn_arabizi",
+          "profile_info",
+          [
+            [
+              "average",
+              15.75
+            ],
+            [
+              "bac_section",
+              "MATH"
+            ],
+            [
+              "level",
+              "BAC"
+            ]
+          ]
+        ],
+        "pred": [
+          "tn_arabizi",
+          "profile_info",
+          [
+            [
+              "bac_section",
+              "MATH"
+            ],
+            [
+              "level",
+              "BAC"
+            ]
+          ]
+        ]
+      },
+      {
+        "text": "est-ce que el licence IoT tetkra en anglais ?",
+        "gold": [
+          "tn_arabizi",
+          "ask_program_info",
+          [
+            [
+              "interests",
+              "electronique"
+            ]
+          ]
+        ],
+        "pred": [
+          "fr",
+          "ask_program_info",
+          [
+            [
+              "interests",
+              "electronique"
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  "nlu_rules_holdout": {
+    "n": 30,
+    "language_accuracy": 0.967,
+    "language_confusions": {
+      "en->fr": 1
+    },
+    "intent_accuracy": 0.9,
+    "intent_macro_f1": 0.822,
+    "intent_accuracy_by_language": {
+      "fr": 0.9,
+      "tn_arabizi": 0.909,
+      "tn_arabic": 0.8,
+      "ar": 1.0,
+      "en": 1.0
+    },
+    "slot_precision": 0.875,
+    "slot_recall": 1.0,
+    "slot_f1": 0.933,
+    "errors": [
+      {
+        "text": "Mon fils a un bac économie et gestion, quelles formations lui conviennent ?",
+        "gold": [
+          "fr",
+          "orientation",
+          [
+            [
+              "bac_section",
+              "ECO"
+            ],
+            [
+              "level",
+              "BAC"
+            ]
+          ]
+        ],
+        "pred": [
+          "fr",
+          "ask_programs",
+          [
+            [
+              "bac_section",
+              "ECO"
+            ],
+            [
+              "interests",
+              "business"
+            ],
+            [
+              "level",
+              "BAC"
+            ]
+          ]
+        ]
+      },
+      {
+        "text": "le, mouch tawa",
+        "gold": [
+          "tn_arabizi",
+          "deny",
+          []
+        ],
+        "pred": [
+          "tn_arabizi",
+          "other",
+          []
+        ]
+      },
+      {
+        "text": "قداش يدوم التحضيري؟",
+        "gold": [
+          "tn_arabic",
+          "ask_program_info",
+          []
+        ],
+        "pred": [
+          "tn_arabic",
+          "ask_fees",
+          []
+        ]
+      },
+      {
+        "text": "I'm a high school student who loves physics",
+        "gold": [
+          "en",
+          "profile_info",
+          [
+            [
+              "interests",
+              "physique"
+            ]
+          ]
+        ],
+        "pred": [
+          "fr",
+          "profile_info",
+          [
+            [
+              "interests",
+              "physique"
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  "rag": {
+    "n": 20,
+    "hit@1": 0.95,
+    "hit@3": 0.95,
+    "mrr": 0.95,
+    "misses": [
+      {
+        "q": "قداش معاليم البريبا",
+        "got": [
+          "Fiche formation — Master in Business Administration",
+          "Fiche formation — Cycle Ingénieur en Génie Industriel",
+          "Fiche formation — Cycle Ingénieur en Génie Mécanique"
+        ]
+      }
+    ]
+  },
+  "orientation": {
+    "n": 12,
+    "top1": 1.0,
+    "top3": 1.0,
+    "misses": []
+  },
+  "latency": {
+    "turns": 55,
+    "p50_ms": 2.3,
+    "p95_ms": 18.5
+  }
+}

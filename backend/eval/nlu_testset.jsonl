@@ -1,0 +1,55 @@
+{"text": "Bonjour, quelles sont les formations proposées à l'IIT ?", "language": "fr", "intent": "ask_programs", "slots": {}}
+{"text": "Je suis en terminale, bac sciences, et j'aime beaucoup la biologie et l'informatique", "language": "fr", "intent": "profile_info", "slots": {"level": "BAC", "bac_section": "SCIENCES", "interests": ["informatique"]}}
+{"text": "Combien coûte la licence en cybersécurité ?", "language": "fr", "intent": "ask_fees", "slots": {"interests": ["reseaux"]}}
+{"text": "Quelles sont les conditions d'admission au cycle ingénieur ?", "language": "fr", "intent": "ask_admission", "slots": {}}
+{"text": "Je voudrais m'inscrire en licence big data", "language": "fr", "intent": "preregister", "slots": {"interests": ["data"]}}
+{"text": "Je souhaite parler à un conseiller s'il vous plaît", "language": "fr", "intent": "human", "slots": {}}
+{"text": "Quels métiers après la licence mécatronique ?", "language": "fr", "intent": "ask_careers", "slots": {"interests": ["robotique"]}}
+{"text": "J'hésite entre la prépa et la licence, vous pouvez m'aider ?", "language": "fr", "intent": "orientation", "slots": {"considered": ["prepa", "licence"]}}
+{"text": "J'ai eu mon bac technique avec 12 de moyenne", "language": "fr", "intent": "profile_info", "slots": {"level": "BAC_OBTAINED", "bac_section": "TECHNIQUE", "average": 12}}
+{"text": "Je veux devenir data scientist", "language": "fr", "intent": "profile_info", "slots": {"interests": ["data"], "career_goal": "data scientist"}}
+{"text": "Comparer la licence génie logiciel et la licence réseaux", "language": "fr", "intent": "compare", "slots": {}}
+{"text": "Je voudrais prendre rendez-vous pour l'entretien", "language": "fr", "intent": "appointment", "slots": {}}
+{"text": "merci beaucoup pour votre aide", "language": "fr", "intent": "thanks", "slots": {}}
+{"text": "Je préfère une formation pratique avec des projets", "language": "fr", "intent": "profile_info", "slots": {"pedagogy": "pratique"}}
+{"text": "Salut !", "language": "fr", "intent": "greeting", "slots": {}}
+{"text": "aslema, chnowa el formations elli 3andkom ?", "language": "tn_arabizi", "intent": "ask_programs", "slots": {}}
+{"text": "n7eb na3ref 9adech el flous mta3 el licence", "language": "tn_arabizi", "intent": "ask_fees", "slots": {}}
+{"text": "ena nakra fel bac info w n7eb el robotique barcha", "language": "tn_arabizi", "intent": "profile_info", "slots": {"level": "BAC", "bac_section": "INFO", "interests": ["robotique"]}}
+{"text": "chnowa chrout el 9obol fel cycle ingenieur ?", "language": "tn_arabizi", "intent": "ask_admission", "slots": {}}
+{"text": "nheb nsajel fel prepa", "language": "tn_arabizi", "intent": "preregister", "slots": {}}
+{"text": "mhayer barcha ma na3rech chnowa nekhtar", "language": "tn_arabizi", "intent": "orientation", "slots": {}}
+{"text": "n7eb nkalem 3abd mel administration, conseiller humain", "language": "tn_arabizi", "intent": "human", "slots": {}}
+{"text": "chnowa el farq bin el prepa w el licence ?", "language": "tn_arabizi", "intent": "compare", "slots": {"considered": ["prepa", "licence"]}}
+{"text": "3andi licence en informatique w n7eb nkammel ingenieur", "language": "tn_arabizi", "intent": "profile_info", "slots": {"level": "LICENCE", "interests": ["informatique"]}}
+{"text": "n7eb 7aja pratique mouch theorique", "language": "tn_arabizi", "intent": "profile_info", "slots": {"pedagogy": "pratique"}}
+{"text": "ya3tik saha 5ouya", "language": "tn_arabizi", "intent": "thanks", "slots": {}}
+{"text": "nheb maw3ed lel entretien ghodwa", "language": "tn_arabizi", "intent": "appointment", "slots": {}}
+{"text": "el QCM win nal9ah ?", "language": "tn_arabizi", "intent": "qcm", "slots": {}}
+{"text": "ey behi", "language": "tn_arabizi", "intent": "affirm", "slots": {}}
+{"text": "n7eb el business w el marketing, nheb nwalli entrepreneur", "language": "tn_arabizi", "intent": "profile_info", "slots": {"interests": ["business"]}}
+{"text": "5edma ba3d el licence cyber kifech ?", "language": "tn_arabizi", "intent": "ask_careers", "slots": {"interests": ["reseaux"]}}
+{"text": "3aslema", "language": "tn_arabizi", "intent": "greeting", "slots": {}}
+{"text": "moyenne mte3i 15.75 fel bac math", "language": "tn_arabizi", "intent": "profile_info", "slots": {"level": "BAC", "bac_section": "MATH", "average": 15.75}}
+{"text": "عسلامة، شنية التكوينات اللي عندكم؟", "language": "tn_arabic", "intent": "ask_programs", "slots": {}}
+{"text": "قداش معاليم التسجيل في البريبا؟", "language": "tn_arabic", "intent": "ask_fees", "slots": {}}
+{"text": "أنا نقرا باك رياضيات ونحب البرمجة برشا", "language": "tn_arabic", "intent": "profile_info", "slots": {"level": "BAC", "bac_section": "MATH", "interests": ["informatique"]}}
+{"text": "نحب نسجل في الليسانس", "language": "tn_arabic", "intent": "preregister", "slots": {}}
+{"text": "شنوة الفرق بين البريبا والليسانس؟", "language": "tn_arabic", "intent": "compare", "slots": {"considered": ["prepa", "licence"]}}
+{"text": "نحب نحكي مع مسؤول بشر", "language": "tn_arabic", "intent": "human", "slots": {}}
+{"text": "شنية شروط القبول في الهندسة؟", "language": "tn_arabic", "intent": "ask_admission", "slots": {}}
+{"text": "متردد ما نعرفش شنوة نختار", "language": "tn_arabic", "intent": "orientation", "slots": {}}
+{"text": "يعطيك الصحة", "language": "tn_arabic", "intent": "thanks", "slots": {}}
+{"text": "نحب موعد للمقابلة", "language": "tn_arabic", "intent": "appointment", "slots": {}}
+{"text": "نحب الطاقة الشمسية والكهرباء", "language": "tn_arabic", "intent": "profile_info", "slots": {"interests": ["energie", "electronique"]}}
+{"text": "ما هي شروط القبول في الماجستير؟", "language": "ar", "intent": "ask_admission", "slots": {}}
+{"text": "كم تبلغ تكاليف الدراسة في الهندسة المدنية؟", "language": "ar", "intent": "ask_fees", "slots": {"interests": ["civil"]}}
+{"text": "أريد التسجيل في الإجازة في الإعلامية", "language": "ar", "intent": "preregister", "slots": {"interests": ["informatique"]}}
+{"text": "What are the fees for the computer engineering program?", "language": "en", "intent": "ask_fees", "slots": {"interests": ["informatique"]}}
+{"text": "I want to register for the bachelor in business", "language": "en", "intent": "preregister", "slots": {"interests": ["business"]}}
+{"text": "I like math and AI, can you help me choose?", "language": "en", "intent": "orientation", "slots": {"interests": ["math", "ia"]}}
+{"text": "bonjour, nheb na3ref les débouchés mta3 génie civil", "language": "tn_arabizi", "intent": "ask_careers", "slots": {"interests": ["civil"]}}
+{"text": "est-ce que el licence IoT tetkra en anglais ?", "language": "tn_arabizi", "intent": "ask_program_info", "slots": {"interests": ["electronique"]}}
+{"text": "Je suis en L3 informatique, je veux faire le cycle ingénieur", "language": "fr", "intent": "profile_info", "slots": {"level": "LICENCE", "interests": ["informatique"]}}
+{"text": "je n'aime pas trop les maths, je préfère le design et l'architecture", "language": "fr", "intent": "profile_info", "slots": {"interests": ["architecture"], "dislikes": ["math"]}}
+{"text": "la prépa dure combien d'années ?", "language": "fr", "intent": "ask_program_info", "slots": {}}
